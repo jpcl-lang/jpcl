@@ -40,7 +40,7 @@ modules: {
 
 ## Implementations
 
-All six share the same format and the same writer, so a file written by one
+All seven share the same format and the same writer, so a file written by one
 reads back unchanged in the others. A grammar, error
 message or writer change belongs in every implementation.
 
@@ -52,6 +52,7 @@ message or writer change belongs in every implementation.
 | Zig | `jpcl` | `zig fetch --save=jpcl <release tarball>` | [`zig/`](zig) |
 | Rust | [`jpcl`](https://crates.io/crates/jpcl) | `cargo add jpcl` | [`rust/`](rust) |
 | Java | [`gay.doughmination.jpcl:jpcl`](https://central.sonatype.com/artifact/gay.doughmination.jpcl/jpcl) | Maven or Gradle, see [Java](#java) | [`java/`](java) |
+| C# | `Jpcl` | Project reference, see [C#](#c) | [`c#/`](c%23/) |
 
 None of them have runtime dependencies.
 
@@ -63,6 +64,7 @@ None of them have runtime dependencies.
 * **Zig:** Zig 0.16, standard library only. See [Zig](#zig) for the tarball URL.
 * **Rust:** edition 2024, Rust 1.85+, no crate dependencies.
 * **Java:** Java 22+, standard library only.
+* **C#:** .NET 8+, standard library only.
 
 ---
 
@@ -872,6 +874,38 @@ Like the Zig and Rust ports, there is no `JPConfig` or `loadDir` yet. Use
 
 ---
 
+## C#
+
+Build the library or run the CLI from a checkout with the .NET 8 SDK:
+
+```sh
+dotnet build 'c#/Jpcl/Jpcl.csproj'
+dotnet run --project 'c#/Jpcl.Cli/Jpcl.Cli.csproj' -- check npm/data/servers.example.jp
+```
+
+Reference `c#/Jpcl/Jpcl.csproj` from your project:
+
+```csharp
+using Jpcl;
+using Jp = Jpcl.Jpcl;
+
+var config = Jp.Load("servers.jp");
+config["version"] = 2L;
+Jp.Save("servers.jp", config, new StringifyOptions(SortKeys: true));
+```
+
+`Parse` and `Stringify` work with text. Parsed objects are
+`Dictionary<string, object?>`, arrays are `List<object?>`, and numbers
+are `long`, `BigInteger` for larger integers, or `double` for floats.
+`ParseOptions` controls duplicate keys and the filename in diagnostics.
+`JpDecodeException` exposes the line, column, and UTF-16 offset.
+The C# writer keeps keys in document order by default, including numeric-looking
+section names. Use `--sort-keys` for alphabetic CLI output.
+`to-json` prints non-finite values as `NaN`, `Infinity`, and `-Infinity`.
+`from-json` accepts standard JSON, where these literals are invalid.
+
+---
+
 ## Errors
 
 A malformed document points at the exact offending character:
@@ -918,8 +952,9 @@ jpcl from-json -o data/servers.jp out.json
 | Zig | download it from a `zig/vX.Y.Z` release, or `cd zig && zig build -Doptimize=ReleaseSafe` |
 | Rust | `cargo install jpcl` |
 | Java | download the jar from a `java/vX.Y.Z` release, then `java -jar jpcl-2.0.0.jar ...` |
+| C# | `dotnet run --project 'c#/Jpcl.Cli/Jpcl.Cli.csproj' -- ...` |
 
-* **TypeScript:** large integers survive `to-json` and `from-json` intact.
+* **TypeScript and C#:** large integers survive `to-json` and `from-json` intact.
 * **Zig, Rust and Java:** integers up to 128 bits survive intact; larger ones become floats.
 * **Go:** flags must come **before** positional arguments (`jpcl fmt -w file.jp`,
   not `jpcl fmt file.jp -w`) — a limitation of Go's standard `flag` package,
