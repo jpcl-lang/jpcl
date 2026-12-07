@@ -1,4 +1,6 @@
 // Numbers.cs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
 
 using System.Globalization;
 using System.Numerics;

@@ -1,4 +1,7 @@
 // jpcl_test.go
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package jpcl_test
 
 import (
@@ -59,7 +62,7 @@ func mustParse(t *testing.T, text string) *jpcl.Object {
 	return obj
 }
 
-// -- reading ----------------------------------------------------------------
+// Reading
 
 func TestParsesTheReferenceDocument(t *testing.T) {
 	got := mustParse(t, sample)
@@ -340,7 +343,7 @@ func TestCRLFAndBOMAreHandled(t *testing.T) {
 	}
 }
 
-// -- duplicate keys -----------------------------------------------------
+// Duplicate keys
 
 func TestDuplicateKeyRaisesByDefault(t *testing.T) {
 	_, err := jpcl.Parse("[s]\na: 1\na: 2\n", jpcl.ParseOptions{})
@@ -397,7 +400,7 @@ func TestInvalidDuplicatePolicyRejected(t *testing.T) {
 	}
 }
 
-// -- errors ---------------------------------------------------------------
+// Errors
 
 func TestSyntaxErrors(t *testing.T) {
 	cases := []struct{ text, message string }{
@@ -455,7 +458,7 @@ func TestNestingDepthIsCapped(t *testing.T) {
 	}
 }
 
-// -- writing ----------------------------------------------------------------
+// Writing
 
 func TestDumpsMatchesTheReferenceStyle(t *testing.T) {
 	text, err := jpcl.Dumps(sampleData(), jpcl.DefaultStringifyOptions())
@@ -677,7 +680,7 @@ func TestDumpsOfEmptyDocument(t *testing.T) {
 	}
 }
 
-// -- files --------------------------------------------------------------
+// Files
 
 func TestLoadAndDumpPaths(t *testing.T) {
 	dir := t.TempDir()
@@ -791,7 +794,7 @@ func TestLoadDirMissingDirectory(t *testing.T) {
 	}
 }
 
-// -- JPConfig -------------------------------------------------------------
+// JPConfig
 
 func TestConfigDottedPaths(t *testing.T) {
 	cfg := jpcl.NewJPConfig(mustParse(t, sample), jpcl.ConfigOptions{})

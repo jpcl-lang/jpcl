@@ -1,4 +1,7 @@
 // root.zig
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! jpcl: a hybrid JSON/TOML configuration language (`.jp` files).
 
 const std = @import("std");
@@ -6,7 +9,7 @@ const Allocator = std.mem.Allocator;
 const Io = std.Io;
 
 const parser = @import("parser.zig");
-const scanner = @import("scanner.zig");
+const lexer = @import("lexer.zig");
 const values = @import("values.zig");
 const writer = @import("writer.zig");
 
@@ -14,7 +17,7 @@ pub const Value = values.Value;
 pub const Object = values.Object;
 pub const Array = values.Array;
 
-pub const Diagnostic = scanner.Diagnostic;
+pub const Diagnostic = lexer.Diagnostic;
 pub const DuplicateKeys = parser.DuplicateKeys;
 pub const ParseOptions = parser.ParseOptions;
 pub const Parsed = parser.Parsed;
@@ -82,7 +85,7 @@ pub fn getPath(root: Object, path: []const u8) ?Value {
 
 test {
     std.testing.refAllDecls(@This());
-    _ = @import("scanner.zig");
+    _ = @import("lexer.zig");
     _ = @import("parser.zig");
     _ = @import("writer.zig");
     _ = @import("json.zig");

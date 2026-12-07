@@ -1,3 +1,7 @@
+// writer.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * Serialiser that turns JavaScript values back into `.jp` source.
  *
@@ -101,7 +105,7 @@ class Writer {
     this.fallback = options.default;
   }
 
-  // -- documents ---------------------------------------------------------
+  // Documents
 
   /** Render a whole document. */
   document(mapping: object): string {
@@ -115,8 +119,7 @@ class Writer {
         );
         blocks.push([`[${this.formatKey(key)}]`, ...body].join("\n"));
       } else {
-        // Anything after a header would be read back as part of that section,
-        // so scalar roots are hoisted above the first one.
+        // Write root scalars first. A section header claims the keys that follow.
         preamble.push(this.entry(key, value, 0));
       }
     }
@@ -124,8 +127,6 @@ class Writer {
     if (preamble.length) blocks.unshift(preamble.join("\n"));
     return blocks.length ? blocks.join("\n\n") + "\n" : "";
   }
-
-  // -- pieces ------------------------------------------------------------
 
   /** Render one `key: value` line (possibly spanning several lines). */
   private entry(key: string, value: unknown, level: number): string {
@@ -196,7 +197,7 @@ class Writer {
     return this.render(converted, level, column);
   }
 
-  // -- containers --------------------------------------------------------
+  // Containers
 
   /** Render `{...}`; always multi-line unless empty. */
   private renderObject(mapping: object, level: number): string {
@@ -222,8 +223,6 @@ class Writer {
       return `[\n${body}\n${this.indent.repeat(level)}]`;
     });
   }
-
-  // -- helpers -----------------------------------------------------------
 
   /**
    * Return `[key, value]` pairs with keys normalised to strings. Properties

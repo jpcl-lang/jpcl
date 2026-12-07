@@ -1,4 +1,7 @@
 // main.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! The `jpcl` command: check, fmt, get, to-json and from-json.
 
 use std::collections::HashMap;
@@ -407,7 +410,7 @@ fn check_positionals(command: &Command, given: &[String]) -> Result<(), CliError
     Ok(())
 }
 
-// -- commands --------------------------------------------------------------
+// Commands
 
 fn run_check(cli: &mut Cli, flags: &Flags, files: &[String]) -> Result<u8, CliError> {
     let mut failures = 0;

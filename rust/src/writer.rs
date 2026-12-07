@@ -1,5 +1,8 @@
 // writer.rs
-//! Turns values back into `.jp` source in one fixed, deterministic style.
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
+//! Writes values as `.jp` source.
 
 use std::fmt::Write as _;
 
@@ -53,7 +56,7 @@ impl Writer<'_> {
 
                 blocks.push(block);
             } else {
-                // A root scalar after a header would be read back into that section, so hoist it
+                // Write root scalars first. A section header claims the keys that follow.
                 preamble.push(self.entry(key, value, 0));
             }
         }

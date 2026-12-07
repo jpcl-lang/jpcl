@@ -1,6 +1,7 @@
-/* Jpcl.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Jpcl.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.io.IOException;
@@ -26,13 +27,13 @@ public final class Jpcl {
     /** Conventional file extension. */
     public static final String SUFFIX = ".jp";
 
-    /** How deep <code>&#123;</code> / {@code [} nesting may go, so hostile input fails cleanly instead of overflowing the stack. */
+    /** Nesting limit for <code>&#123;</code> / {@code [}. This keeps deeply nested input from overflowing the stack. */
     public static final int MAX_DEPTH = 200;
 
     private Jpcl() {
     }
 
-    // -- reading -------------------------------------------------------------
+    // Reading
 
     /** Parse {@code text} as a {@code .jp} document. */
     public static JPObject parse(String text) throws JPDecodeException {
@@ -65,7 +66,7 @@ public final class Jpcl {
         output.flip();
         String validPrefix = output.toString();
         String lossy = new String(bytes, StandardCharsets.UTF_8);
-        String stripped = Scanner.stripBom(lossy);
+        String stripped = Lexer.stripBom(lossy);
         int bomUnits = lossy.length() - stripped.length();
         int position = Math.max(validPrefix.length() - bomUnits, 0);
         throw JPDecodeException.at("invalid UTF-8", stripped, position);
@@ -86,7 +87,7 @@ public final class Jpcl {
         }
     }
 
-    // -- writing -------------------------------------------------------------
+    // Writing
 
     /** Serialise a document. The result ends with a newline; an empty object gives {@code ""}. */
     public static String stringify(JPObject root) {
@@ -149,7 +150,7 @@ public final class Jpcl {
         }
     }
 
-    // -- paths and JSON ------------------------------------------------------
+    // Paths and JSON
 
     /**
      * The value at a dotted path such as {@code SERVER_ID.config.disabled_users}, or empty if

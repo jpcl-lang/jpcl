@@ -1,11 +1,14 @@
-# .github/workflows/release-all.yml
+# release-all.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Release all ports
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Release version already set in all six ports (for example, 2.1.0)
+        description: Version already set in the publishing ports (for example, 2.1.0)
         type: string
         required: true
 
@@ -24,7 +27,7 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - name: Check the six source versions
+      - name: Check source versions
         env:
           VERSION: ${{ inputs.version }}
         run: |
@@ -54,6 +57,8 @@ jobs:
               "rust": toml("rust/Cargo.toml")["package"]["version"],
               "zig": source_version("zig/build.zig.zon", r'^\s*\.version = "([^"]+)",'),
               "java": ET.parse("java/pom.xml").findtext("{*}version"),
+              "csharp": ET.parse("c#/Jpcl/Jpcl.csproj").findtext("PropertyGroup/Version"),
+              "csharp tool": ET.parse("c#/Jpcl.Cli/Jpcl.Cli.csproj").findtext("PropertyGroup/Version"),
           }
           mismatches = [f"{port}: {value}" for port, value in versions.items() if value != version]
           if mismatches:
@@ -70,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        port: [go, java, npm, py, rust, zig]
+        port: [csharp, go, java, npm, py, rust, zig]
     steps:
       - uses: actions/checkout@v7
         with:

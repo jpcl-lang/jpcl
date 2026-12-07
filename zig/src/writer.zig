@@ -1,5 +1,8 @@
 // writer.zig
-//! Turns values back into `.jp` source in one fixed, deterministic style.
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
+//! Writes values as `.jp` source.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
@@ -51,7 +54,7 @@ const Writer = struct {
                     try blocks.appendSlice(self.arena, try self.entry(child, value.object.get(child).?, 0));
                 }
             } else {
-                // A root scalar after a header would be read back into that section, so hoist it
+                // Write root scalars first. A section header claims the keys that follow.
                 if (preamble.items.len > 0) try preamble.append(self.arena, '\n');
                 try preamble.appendSlice(self.arena, try self.entry(key, value, 0));
             }
@@ -247,7 +250,7 @@ pub fn formatFinite(gpa: Allocator, value: f64) Allocator.Error![]const u8 {
     return std.fmt.allocPrint(gpa, "{s}{s}.{s}", .{ sign, digits[0..point], digits[point..] });
 }
 
-// -- tests -----------------------------------------------------------------
+// Tests
 
 const testing = std.testing;
 const parse = @import("parser.zig").parse;

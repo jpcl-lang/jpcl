@@ -1,4 +1,7 @@
-# rust/Cargo.toml
+# Cargo.toml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 [package]
 name = "jpcl"
 version = "2.1.0"

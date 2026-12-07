@@ -1,3 +1,7 @@
+# test_jp_config.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """Tests for the .jp parser, writer and config object."""
 
 from __future__ import annotations
@@ -40,7 +44,7 @@ SAMPLE_DATA = {
 }
 
 
-# -- reading ---------------------------------------------------------------
+# Reading
 
 
 def test_parses_the_reference_document():
@@ -218,7 +222,7 @@ def test_crlf_and_bom_are_handled():
     assert jpcl.loads("\ufeff[s]\r\na: 1\r\n") == {"s": {"a": 1}}
 
 
-# -- duplicate keys --------------------------------------------------------
+# Duplicate keys
 
 
 def test_duplicate_key_raises_by_default():
@@ -247,7 +251,7 @@ def test_invalid_duplicate_policy_rejected():
         jpcl.loads("", duplicate_keys="nope")
 
 
-# -- errors ----------------------------------------------------------------
+# Errors
 
 
 @pytest.mark.parametrize(
@@ -293,7 +297,7 @@ def test_nesting_depth_is_capped():
         jpcl.loads("[s]\na: " + "[" * 500 + "]" * 500 + "\n")
 
 
-# -- writing ---------------------------------------------------------------
+# Writing
 
 
 def test_dumps_matches_the_reference_style():
@@ -391,7 +395,7 @@ def test_dumps_of_empty_document():
     assert jpcl.dumps({}) == ""
 
 
-# -- files -----------------------------------------------------------------
+# Files
 
 
 def test_load_and_dump_paths(tmp_path):
@@ -454,7 +458,7 @@ def test_load_dir_missing_directory(tmp_path):
         jpcl.load_dir(tmp_path / "nope")
 
 
-# -- JPConfig --------------------------------------------------------------
+# JPConfig
 
 
 def test_config_behaves_like_a_mapping():
@@ -574,7 +578,7 @@ def test_config_repr_mentions_sections():
     assert "SERVER_ID" in repr(JPConfig.loads(SAMPLE))
 
 
-# -- command line ----------------------------------------------------------
+# Command line
 
 
 def test_cli_check_ok(tmp_path, capsys):

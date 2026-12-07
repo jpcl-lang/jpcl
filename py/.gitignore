@@ -1,3 +1,7 @@
+# .gitignore
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 # Python-generated files
 __pycache__/
 *.py[oc]

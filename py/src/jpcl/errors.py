@@ -1,3 +1,7 @@
+# errors.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """Exception hierarchy for the ``.jp`` (JSOML) configuration format.
 
 All errors raised by this package derive from :class:`JPError`, so callers can

@@ -1,6 +1,7 @@
-/* Value.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Value.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.math.BigInteger;
@@ -84,8 +85,6 @@ public sealed interface Value
             return new Array(List.of(items));
         }
     }
-
-    // -- helpers -------------------------------------------------------------
 
     static Value of(boolean value) {
         return Bool.of(value);

@@ -1,4 +1,7 @@
 // main.zig
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! The `jpcl` command: check, fmt, get, to-json and from-json.
 
 const std = @import("std");
@@ -364,7 +367,7 @@ fn checkPositionals(command: *const Command, given: []const []const u8) UsageErr
     }
 }
 
-// -- commands --------------------------------------------------------------
+// Commands
 
 fn runCheck(cli: *Cli, flags: *const Flags, files: []const []const u8) !u8 {
     var failures: usize = 0;
@@ -483,7 +486,7 @@ fn fromJson(gpa: Allocator, value: std.json.Value) Allocator.Error!jpcl.Value {
     };
 }
 
-// -- tests -----------------------------------------------------------------
+// Tests
 
 const testing = std.testing;
 

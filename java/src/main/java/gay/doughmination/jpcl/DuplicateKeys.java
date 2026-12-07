@@ -1,6 +1,7 @@
-/* DuplicateKeys.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// DuplicateKeys.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 /** What to do when a key appears twice in the same mapping. */

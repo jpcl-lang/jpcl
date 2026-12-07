@@ -1,3 +1,7 @@
+// files.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * Reading and writing `.jp` files, singly or a directory at a time. Every
  * function comes in an async form and a `...Sync` form.
@@ -42,7 +46,7 @@ export function toPath(path: PathLike): string {
   return path instanceof URL ? fileURLToPath(path) : path;
 }
 
-// -- single files ------------------------------------------------------------
+// Single files
 
 /**
  * Read and parse a `.jp` file.
@@ -118,7 +122,7 @@ function tempName(file: string): string {
   return nodePath.join(nodePath.dirname(file), name);
 }
 
-// -- directories -------------------------------------------------------------
+// Directories
 
 /**
  * Load every `.jp` file in `directory`, keyed by file name without its

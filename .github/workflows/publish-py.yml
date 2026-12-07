@@ -1,4 +1,7 @@
-# .github/workflows/publish-py.yml
+# publish-py.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Publish (py)
 
 # Publishes to PyPI with Trusted Publishing (OIDC) -- there are no API tokens

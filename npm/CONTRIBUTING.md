@@ -1,3 +1,8 @@
+<!-- CONTRIBUTING.md
+Copyright (c) 2026 Clove Twilight
+SPDX-License-Identifier: MIT
+-->
+
 # Contributing
 
 ## Getting set up
@@ -19,7 +24,7 @@ src/
 ├─ index.ts      public exports (Node, Bun, Deno)
 ├─ core.ts       loads/dumps and types, no filesystem -- the "jpcl/core" export
 ├─ errors.ts     JPError, JPDecodeError (with line/column), JPEncodeError
-├─ scanner.ts    cursor, whitespace, comments, strings, bare tokens
+├─ lexer.ts    cursor, whitespace, comments, strings, bare tokens
 ├─ parser.ts     recursive-descent grammar
 ├─ writer.ts     deterministic serialiser
 ├─ values.ts     value types and shared helpers
@@ -36,9 +41,9 @@ The package mirrors [jpcl-py](../py) module for
 module. Keep the two in step: a change to the grammar, the error messages or the
 writer's output belongs in both, so files move between them unchanged.
 
-The split is deliberate: `scanner.ts` owns every *lexical* concern and knows
+The split is deliberate: `lexer.ts` owns every *lexical* concern and knows
 nothing about the grammar, while `parser.ts` owns the grammar and drives the
-scanner directly. There is no standalone token stream, because the format is
+lexer directly. There is no standalone token stream, because the format is
 context sensitive — `[` opens a section header at the top level but an array
 everywhere a value is expected.
 

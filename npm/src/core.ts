@@ -1,3 +1,7 @@
+// core.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * The runtime-agnostic half of `jpcl`: parsing and serialising strings,
  * with no filesystem access. Import `jpcl/core` in browsers, workers and
@@ -13,7 +17,7 @@ import type { JPObject } from "./values.js";
 
 export { JPDecodeError, JPEncodeError, JPError } from "./errors.js";
 export { MAX_DEPTH, type DuplicateKeys, type ParseOptions } from "./parser.js";
-export type { IntegerMode } from "./scanner.js";
+export type { IntegerMode } from "./lexer.js";
 export type { StringifyOptions } from "./writer.js";
 export type { JPObject, JPValue } from "./values.js";
 

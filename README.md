@@ -1,4 +1,7 @@
-<!-- README.md -->
+<!-- README.md
+Copyright (c) 2026 Clove Twilight
+SPDX-License-Identifier: MIT
+-->
 
 # JPCL
 
@@ -40,9 +43,8 @@ modules: {
 
 ## Implementations
 
-All seven share the same format and the same writer, so a file written by one
-reads back unchanged in the others. A grammar, error
-message or writer change belongs in every implementation.
+The ports share the `.jp` format. A grammar or writer change belongs in every
+implementation. Each language represents numbers using its own available types.
 
 | Language | Package | Install | Source |
 | --- | --- | --- | --- |
@@ -52,7 +54,8 @@ message or writer change belongs in every implementation.
 | Zig | `jpcl` | `zig fetch --save=jpcl <release tarball>` | [`zig/`](zig) |
 | Rust | [`jpcl`](https://crates.io/crates/jpcl) | `cargo add jpcl` | [`rust/`](rust) |
 | Java | [`gay.doughmination.jpcl:jpcl`](https://central.sonatype.com/artifact/gay.doughmination.jpcl/jpcl) | Maven or Gradle, see [Java](#java) | [`java/`](java) |
-| C# | `Jpcl` | Project reference, see [C#](#c) | [`c#/`](c%23/) |
+| C# | `Jpcl` | NuGet or project reference, see [C#](#c) | [`c#/`](c%23/) |
+| Lua | `jpcl` | Copy the module folder, see [Lua](#lua) | [`lua/`](lua/) |
 
 None of them have runtime dependencies.
 
@@ -65,6 +68,7 @@ None of them have runtime dependencies.
 * **Rust:** edition 2024, Rust 1.85+, no crate dependencies.
 * **Java:** Java 22+, standard library only.
 * **C#:** .NET 8+, standard library only.
+* **Lua:** Lua 5.3+, standard library only.
 
 ---
 
@@ -876,6 +880,13 @@ Like the Zig and Rust ports, there is no `JPConfig` or `loadDir` yet. Use
 
 ## C#
 
+After the NuGet release, install the library or the CLI with the .NET 8 SDK:
+
+```sh
+dotnet add package Jpcl
+dotnet tool install --global Jpcl.Cli
+```
+
 Build the library or run the CLI from a checkout with the .NET 8 SDK:
 
 ```sh
@@ -906,6 +917,31 @@ section names. Use `--sort-keys` for alphabetic CLI output.
 
 ---
 
+## Lua
+
+Copy [`lua/jpcl/`](lua/jpcl/) somewhere on Lua's module search path. From the
+`lua/` directory, `require("jpcl")` also works directly.
+
+```lua
+local jpcl = require("jpcl")
+
+local config = jpcl.load("servers.jp")
+config.version = 2
+config.tags = jpcl.array()
+config.unset = jpcl.null
+jpcl.dump(config, "servers.jp")
+```
+
+`loads` and `dumps` work with strings. Use `jpcl.null` for a present empty value,
+`jpcl.array()` for an empty array, and `jpcl.object()` for an empty object. Parsed
+objects remember their key order. Numbers use Lua integers where they fit and
+Lua floats for larger values.
+
+Set `duplicate_keys` to `"error"`, `"first"`, or `"last"` when reading. The writer
+accepts `indent`, `width`, `sort_keys`, and `ensure_ascii`.
+
+---
+
 ## Errors
 
 A malformed document points at the exact offending character:
@@ -926,7 +962,7 @@ implementation has an option to keep the first or the last value instead.
 
 ## Command line
 
-Every implementation ships the same `jpcl` command:
+The packaged `jpcl` command supports these operations:
 
 ```bash
 # Validate; non-zero exit on failure
@@ -1041,9 +1077,17 @@ Each implementation lives in its own folder with its own tests:
 * Zig: `cd zig && zig build test`
 * Rust: `cd rust && cargo test`
 * Java: `cd java && mvn verify`
+* C#: `dotnet pack 'c#/Jpcl/Jpcl.csproj'` and `dotnet pack 'c#/Jpcl.Cli/Jpcl.Cli.csproj'`
+* Lua: `cd lua && lua test.lua`
 
 Releases are tagged per implementation as `npm/vX.Y.Z`, `py/vX.Y.Z`,
-`go/vX.Y.Z`, `zig/vX.Y.Z`, `rust/vX.Y.Z` or `java/vX.Y.Z`. Each tag only triggers its own publish workflow.
+`go/vX.Y.Z`, `zig/vX.Y.Z`, `rust/vX.Y.Z`, `java/vX.Y.Z`, or `csharp/vX.Y.Z`.
+Each tag triggers its own publish workflow.
+
+On NuGet.org, create a GitHub Actions trusted publishing policy owned by
+`jpcl`. Set the repository owner to `jpcl-lang`, the repository to `jpcl`,
+the workflow file to `publish-csharp.yml`, and the environment to `nuget`.
+Allow publishing new packages and new versions for `Jpcl` and `Jpcl.Cli`.
 
 ## Licence
 

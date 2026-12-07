@@ -1,6 +1,7 @@
-/* cli/Main.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Main.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl.cli;
 
 import gay.doughmination.jpcl.JPDecodeException;
@@ -417,7 +418,7 @@ public final class Main {
         }
     }
 
-    // -- commands ------------------------------------------------------------
+    // Commands
 
     private static int runCheck(Main cli, Flags flags, List<String> files) throws IOException {
         int failures = 0;

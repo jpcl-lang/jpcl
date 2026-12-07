@@ -1,4 +1,7 @@
 // json.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! JSON in and out for the CLI: big integers keep every digit, and key order is kept.
 
 use std::fmt::Write as _;

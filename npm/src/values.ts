@@ -1,3 +1,7 @@
+// values.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * The value types a `.jp` document parses to, plus small helpers shared by the
  * parser, writer and config object.

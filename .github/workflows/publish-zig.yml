@@ -1,4 +1,7 @@
-# .github/workflows/publish-zig.yml
+# publish-zig.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Publish (zig)
 
 # Zig fetches a package as an archive with build.zig.zon at its top level, so a

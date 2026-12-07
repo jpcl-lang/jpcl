@@ -1,13 +1,17 @@
+// lexer.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * Character-level scanning primitives for the `.jp` format.
  *
- * The scanner owns the cursor and every *lexical* concern: whitespace,
+ * The lexer owns the cursor and every *lexical* concern: whitespace,
  * comments, quoted strings, and the interpretation of bare (unquoted) tokens.
  * It knows nothing about the grammar -- that lives in `parser.ts`.
  *
  * The format is deliberately context sensitive (`[` opens a section header at
  * the top level but an array everywhere else), so there is no standalone token
- * stream; the parser drives the scanner directly.
+ * stream; the parser drives the lexer directly.
  *
  * @module
  */
@@ -160,7 +164,7 @@ export function repr(value: string): string {
 }
 
 /** A cursor over the source text with lexical helpers. */
-export class Scanner {
+export class Lexer {
   readonly text: string;
   readonly filename: string | null;
   pos = 0;
@@ -171,7 +175,7 @@ export class Scanner {
     this.filename = filename;
   }
 
-  // -- cursor ------------------------------------------------------------
+  // Cursor
 
   /** Whether the cursor has reached the end of the document. */
   get eof(): boolean {
@@ -202,7 +206,7 @@ export class Scanner {
     return repr(char);
   }
 
-  // -- trivia ------------------------------------------------------------
+  // Trivia
 
   /**
    * Skip spaces, tabs and comments -- but never a line break. A block comment
@@ -255,7 +259,7 @@ export class Scanner {
     );
   }
 
-  // -- literals ----------------------------------------------------------
+  // Literals
 
   /**
    * Read a quoted string at the cursor and return its decoded value.

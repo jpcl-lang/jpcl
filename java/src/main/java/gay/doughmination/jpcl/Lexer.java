@@ -1,12 +1,13 @@
-/* Scanner.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Lexer.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.math.BigInteger;
 
 /** A cursor over the source text with lexical helpers: whitespace, comments, strings and bare tokens. */
-final class Scanner {
+final class Lexer {
     // Starts a comment that runs to the end of the line
     static final String LINE_COMMENT = "~~";
 
@@ -52,7 +53,7 @@ final class Scanner {
     final String text;
     int pos;
 
-    Scanner(String text) {
+    Lexer(String text) {
         this.text = stripBom(text);
         this.pos = 0;
     }
@@ -77,7 +78,7 @@ final class Scanner {
         return text.substring(start);
     }
 
-    // -- cursor --------------------------------------------------------------
+    // Cursor
 
     boolean eof() {
         return pos >= text.length();
@@ -111,7 +112,7 @@ final class Scanner {
         return repr(Character.toString(point));
     }
 
-    // -- trivia --------------------------------------------------------------
+    // Trivia
 
     /**
      * Skip spaces, tabs and comments, but never a line break. A block comment
@@ -163,7 +164,7 @@ final class Scanner {
         return isLineBreak(text.charAt(pos)) || startsWith(BLOCK_OPEN);
     }
 
-    // -- literals ------------------------------------------------------------
+    // Literals
 
     /** Read a quoted string at the cursor and return its decoded value. */
     String scanString() throws JPDecodeException {
@@ -336,7 +337,7 @@ final class Scanner {
         return out.toString();
     }
 
-    // -- bare tokens ---------------------------------------------------------
+    // Bare tokens
 
     /** Unicode whitespace, as Python's {@code str.isspace} defines it. */
     static boolean isUnicodeSpace(int point) {

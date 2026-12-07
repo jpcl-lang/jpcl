@@ -1,6 +1,7 @@
-/* Json.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Json.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.math.BigInteger;
@@ -14,7 +15,7 @@ final class Json {
     private Json() {
     }
 
-    // -- writing -------------------------------------------------------------
+    // Writing
 
     /** Render a value as indented JSON, as {@code jpcl to-json} does in every port. */
     static String toJson(Value value, int indent) {
@@ -113,7 +114,7 @@ final class Json {
         out.append('"');
     }
 
-    // -- reading -------------------------------------------------------------
+    // Reading
 
     /** Parse JSON text. Duplicate keys keep the last value, as {@code JSON.parse} does. */
     static Value fromJson(String text) throws JPException {
@@ -281,7 +282,7 @@ final class Json {
             }
             int code = 0;
             for (int index = pos; index < pos + 4; index++) {
-                int digit = Scanner.asciiDigit(text.charAt(index), 16);
+                int digit = Lexer.asciiDigit(text.charAt(index), 16);
                 if (digit < 0) {
                     throw error("invalid \\u escape");
                 }

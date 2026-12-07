@@ -1,3 +1,7 @@
+// build.zig.zon
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 .{
     .name = .jpcl,
     .version = "2.1.0",

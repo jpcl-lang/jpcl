@@ -1,0 +1,45 @@
+# ci-csharp.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
+name: CI (csharp)
+
+on:
+  push:
+    paths:
+      - "c#/**"
+      - ".github/workflows/ci-csharp.yml"
+  pull_request:
+    paths:
+      - "c#/**"
+      - ".github/workflows/ci-csharp.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - name: Pack the library and CLI
+        run: |
+          dotnet pack 'c#/Jpcl/Jpcl.csproj' --configuration Release --output artifacts
+          dotnet pack 'c#/Jpcl.Cli/Jpcl.Cli.csproj' --configuration Release --output artifacts
+      - name: Check the packaged CLI
+        run: |
+          version=$(dotnet msbuild 'c#/Jpcl.Cli/Jpcl.Cli.csproj' -getProperty:Version)
+          cat > artifacts/NuGet.Config <<'XML'
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local" value="." />
+            </packageSources>
+          </configuration>
+          XML
+          dotnet tool install Jpcl.Cli --version "$version" --tool-path "$RUNNER_TEMP/jpcl-tools" --configfile artifacts/NuGet.Config
+          "$RUNNER_TEMP/jpcl-tools/jpcl" --version
+          "$RUNNER_TEMP/jpcl-tools/jpcl" check go/data/servers.example.jp

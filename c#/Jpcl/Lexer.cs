@@ -1,11 +1,13 @@
-// Scanner.cs
+// Lexer.cs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
 
 using System.Globalization;
 using System.Text;
 
 namespace Jpcl;
 
-internal sealed class Scanner(string source, string? filename)
+internal sealed class Lexer(string source, string? filename)
 {
     private readonly string text = source.TrimStart('\uFEFF');
 

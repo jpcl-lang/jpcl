@@ -1,4 +1,6 @@
 // Parser.cs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
 
 using System.Text.Json;
 
@@ -8,7 +10,7 @@ internal sealed class Parser(string text, ParseOptions options)
 {
     internal const int MaxDepth = 200;
 
-    private readonly Scanner scanner = new(text, options.Filename);
+    private readonly Lexer lexer = new(text, options.Filename);
     private readonly HashSet<string> sections = new(StringComparer.Ordinal);
 
     public Dictionary<string, object?> Parse()
@@ -17,10 +19,10 @@ internal sealed class Parser(string text, ParseOptions options)
         var current = root;
         while (true)
         {
-            scanner.Skip(newlines: true);
-            if (scanner.End)
+            lexer.Skip(newlines: true);
+            if (lexer.End)
                 return root;
-            if (scanner.Peek == '[')
+            if (lexer.Peek == '[')
                 current = Section(root);
             else
                 Entry(current, null, 0);
@@ -29,41 +31,41 @@ internal sealed class Parser(string text, ParseOptions options)
 
     private Dictionary<string, object?> Section(Dictionary<string, object?> root)
     {
-        int start = scanner.Position++;
+        int start = lexer.Position++;
         List<string> path = [];
         while (true)
         {
-            scanner.Skip(newlines: false);
-            if (scanner.AtLineEnd)
-                throw scanner.Error("unterminated section header", start);
-            if (scanner.Peek == ']' && path.Count == 0)
-                throw scanner.Error("section header cannot be empty", start);
-            if (scanner.Peek is '"' or '\'')
-                path.Add(scanner.Quoted());
+            lexer.Skip(newlines: false);
+            if (lexer.AtLineEnd)
+                throw lexer.Error("unterminated section header", start);
+            if (lexer.Peek == ']' && path.Count == 0)
+                throw lexer.Error("section header cannot be empty", start);
+            if (lexer.Peek is '"' or '\'')
+                path.Add(lexer.Quoted());
             else
             {
-                string segment = scanner.Until(".]\r\n").Trim();
+                string segment = lexer.Until(".]\r\n").Trim();
                 if (segment.Length == 0)
-                    throw scanner.Error("section header segment cannot be empty");
+                    throw lexer.Error("section header segment cannot be empty");
                 path.Add(segment);
             }
 
-            scanner.Skip(newlines: false);
-            if (scanner.Take(']'))
+            lexer.Skip(newlines: false);
+            if (lexer.Take(']'))
                 break;
-            if (scanner.Take('.'))
+            if (lexer.Take('.'))
                 continue;
-            if (scanner.AtLineEnd)
-                throw scanner.Error("unterminated section header", start);
-            throw scanner.Error($"expected '.' or ']' in section header, found {scanner.Describe()}");
+            if (lexer.AtLineEnd)
+                throw lexer.Error("unterminated section header", start);
+            throw lexer.Error($"expected '.' or ']' in section header, found {lexer.Describe()}");
         }
 
-        scanner.Skip(newlines: false);
-        if (!scanner.AtLineEnd)
-            throw scanner.Error($"unexpected {scanner.Describe()} after section header");
+        lexer.Skip(newlines: false);
+        if (!lexer.AtLineEnd)
+            throw lexer.Error($"unexpected {lexer.Describe()} after section header");
 
         if (!sections.Add(JsonSerializer.Serialize(path)) && options.DuplicateKeys == DuplicateKeys.Error)
-            throw scanner.Error($"section '[{string.Join(".", path)}]' is defined twice", start);
+            throw lexer.Error($"section '[{string.Join(".", path)}]' is defined twice", start);
 
         var current = root;
         for (int index = 0; index < path.Count; index++)
@@ -76,7 +78,7 @@ internal sealed class Parser(string text, ParseOptions options)
             }
 
             if (existing is not Dictionary<string, object?> child)
-                throw scanner.Error(
+                throw lexer.Error(
                     $"cannot open section '[{string.Join(".", path)}]': "
                         + $"'{string.Join(".", path.Take(index + 1))}' is already a non-section value",
                     start
@@ -89,18 +91,18 @@ internal sealed class Parser(string text, ParseOptions options)
 
     private void Entry(Dictionary<string, object?> target, char? closing, int depth)
     {
-        int start = scanner.Position;
+        int start = lexer.Position;
         string key = ReadKey(":,{}[]\"'\r\n");
-        scanner.Skip(newlines: false);
-        if (!scanner.Take(':'))
-            throw scanner.Error($"expected ':' after key {Scanner.Repr(key)}, found {scanner.Describe()}");
+        lexer.Skip(newlines: false);
+        if (!lexer.Take(':'))
+            throw lexer.Error($"expected ':' after key {Lexer.Repr(key)}, found {lexer.Describe()}");
 
-        scanner.Skip(newlines: false);
-        object? value = scanner.AtLineEnd || scanner.Peek == ',' ? null : Value(depth);
+        lexer.Skip(newlines: false);
+        object? value = lexer.AtLineEnd || lexer.Peek == ',' ? null : Value(depth);
         if (!target.TryAdd(key, value))
         {
             if (options.DuplicateKeys == DuplicateKeys.Error)
-                throw scanner.Error($"duplicate key {Scanner.Repr(key)}", start);
+                throw lexer.Error($"duplicate key {Lexer.Repr(key)}", start);
             if (options.DuplicateKeys == DuplicateKeys.Last)
                 target[key] = value;
         }
@@ -110,47 +112,47 @@ internal sealed class Parser(string text, ParseOptions options)
 
     private string ReadKey(string delimiters)
     {
-        if (scanner.Peek is '"' or '\'')
-            return scanner.Quoted();
-        if (scanner.Peek is '}' or ']')
-            throw scanner.Error($"unexpected {scanner.Describe()}");
-        int start = scanner.Position;
-        string key = scanner.Until(delimiters).Trim();
-        return key.Length > 0 ? key : throw scanner.Error($"expected a key, found {scanner.Describe()}", start);
+        if (lexer.Peek is '"' or '\'')
+            return lexer.Quoted();
+        if (lexer.Peek is '}' or ']')
+            throw lexer.Error($"unexpected {lexer.Describe()}");
+        int start = lexer.Position;
+        string key = lexer.Until(delimiters).Trim();
+        return key.Length > 0 ? key : throw lexer.Error($"expected a key, found {lexer.Describe()}", start);
     }
 
     private object? Value(int depth)
     {
-        if (scanner.Peek is '{' or '[')
+        if (lexer.Peek is '{' or '[')
             return Container(depth + 1);
-        if (scanner.Peek is '"' or '\'')
-            return scanner.Quoted();
-        return Numbers.Interpret(scanner.Until(",}]\r\n").Trim());
+        if (lexer.Peek is '"' or '\'')
+            return lexer.Quoted();
+        return Numbers.Interpret(lexer.Until(",}]\r\n").Trim());
     }
 
     private object Container(int depth)
     {
-        int start = scanner.Position;
+        int start = lexer.Position;
         if (depth > MaxDepth)
-            throw scanner.Error($"nesting deeper than {MaxDepth} levels");
+            throw lexer.Error($"nesting deeper than {MaxDepth} levels");
 
-        bool isObject = scanner.Take('{');
+        bool isObject = lexer.Take('{');
         if (!isObject)
-            scanner.Position++;
+            lexer.Position++;
 
         char closing = isObject ? '}' : ']';
         Dictionary<string, object?>? mapping = isObject ? new(StringComparer.Ordinal) : null;
         List<object?>? items = isObject ? null : [];
         while (true)
         {
-            scanner.Skip(newlines: true);
-            if (scanner.Take(closing))
+            lexer.Skip(newlines: true);
+            if (lexer.Take(closing))
                 return isObject ? (object)mapping! : items!;
-            if (scanner.End)
-                throw scanner.Error($"unterminated {(isObject ? "object" : "array")}: missing '{closing}'", start);
-            if (!isObject && scanner.Peek == '}')
-                throw scanner.Error("unterminated array: found '}' before ']'", start);
-            if (scanner.Take(','))
+            if (lexer.End)
+                throw lexer.Error($"unterminated {(isObject ? "object" : "array")}: missing '{closing}'", start);
+            if (!isObject && lexer.Peek == '}')
+                throw lexer.Error("unterminated array: found '}' before ']'", start);
+            if (lexer.Take(','))
                 continue;
 
             if (mapping is not null)
@@ -165,12 +167,12 @@ internal sealed class Parser(string text, ParseOptions options)
 
     private void Separator(char? closing)
     {
-        scanner.Skip(newlines: false);
-        if (scanner.AtLineEnd || scanner.Peek == closing || scanner.Take(','))
+        lexer.Skip(newlines: false);
+        if (lexer.AtLineEnd || lexer.Peek == closing || lexer.Take(','))
             return;
-        if (closing is null && scanner.Peek == '[')
-            throw scanner.Error("expected a line break before a section header");
+        if (closing is null && lexer.Peek == '[')
+            throw lexer.Error("expected a line break before a section header");
         string expected = closing is null ? "',' or a line break" : $"',', a line break or '{closing}'";
-        throw scanner.Error($"expected {expected} after value, found {scanner.Describe()}");
+        throw lexer.Error($"expected {expected} after value, found {lexer.Describe()}");
     }
 }

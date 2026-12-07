@@ -1,3 +1,7 @@
+// highlightjs.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /* npm/src/highlightjs.ts */
 
 interface HighlightMode {

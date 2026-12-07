@@ -1,4 +1,7 @@
 // json.zig
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! Renders values as indented JSON, the way `jpcl to-json` does in every port.
 
 const std = @import("std");

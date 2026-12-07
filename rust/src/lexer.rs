@@ -1,4 +1,7 @@
-// scanner.rs
+// lexer.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! Lexical scanning for `.jp`: whitespace, comments, strings and bare tokens.
 
 use std::fmt::Write as _;
@@ -52,14 +55,14 @@ pub fn strip_bom(text: &str) -> &str {
 }
 
 /// A cursor over the source text with lexical helpers.
-pub struct Scanner<'a> {
+pub struct Lexer<'a> {
     pub text: &'a str,
     pub pos: usize,
 }
 
-impl<'a> Scanner<'a> {
+impl<'a> Lexer<'a> {
     pub fn new(text: &'a str) -> Self {
-        Scanner {
+        Lexer {
             text: strip_bom(text),
             pos: 0,
         }
@@ -69,7 +72,7 @@ impl<'a> Scanner<'a> {
         self.text.as_bytes()
     }
 
-    // -- cursor ----------------------------------------------------------
+    // Cursor
 
     pub fn eof(&self) -> bool {
         self.pos >= self.text.len()
@@ -100,7 +103,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    // -- trivia ----------------------------------------------------------
+    // Trivia
 
     /// Skip spaces, tabs and comments, but never a line break. A block comment
     /// that spans lines counts as a line break, so the cursor stops on its `~*`.
@@ -156,7 +159,7 @@ impl<'a> Scanner<'a> {
         }
     }
 
-    // -- literals --------------------------------------------------------
+    // Literals
 
     /// Read a quoted string at the cursor and return its decoded value.
     pub fn scan_string(&mut self) -> Result<String> {
@@ -358,7 +361,7 @@ pub fn repr(value: &str) -> String {
     out
 }
 
-// -- bare tokens -----------------------------------------------------------
+// Bare tokens
 
 /// Unicode whitespace, as Python's `str.isspace` defines it.
 fn is_unicode_space(char: char) -> bool {

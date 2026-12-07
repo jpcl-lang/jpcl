@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# .github/scripts/release-port.sh
+# release-port.sh
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
 
 set -euo pipefail
 

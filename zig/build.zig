@@ -1,4 +1,7 @@
 // build.zig
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 const std = @import("std");
 
 pub fn build(b: *std.Build) void {

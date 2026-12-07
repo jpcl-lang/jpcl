@@ -1,4 +1,7 @@
-// scanner.zig
+// lexer.zig
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! Lexical scanning for `.jp`: whitespace, comments, strings and bare tokens.
 
 const std = @import("std");
@@ -98,13 +101,13 @@ fn ends(kind: Terminators, char: u8) bool {
 }
 
 /// A cursor over the source text with lexical helpers.
-pub const Scanner = struct {
+pub const Lexer = struct {
     text: []const u8,
     pos: usize = 0,
     arena: Allocator,
     diagnostic: ?*Diagnostic,
 
-    pub fn init(text: []const u8, arena: Allocator, diagnostic: ?*Diagnostic) Scanner {
+    pub fn init(text: []const u8, arena: Allocator, diagnostic: ?*Diagnostic) Lexer {
         return .{
             .text = stripBom(text),
             .arena = arena,
@@ -112,22 +115,22 @@ pub const Scanner = struct {
         };
     }
 
-    // -- cursor ----------------------------------------------------------
+    // Cursor
 
-    pub fn eof(self: *const Scanner) bool {
+    pub fn eof(self: *const Lexer) bool {
         return self.pos >= self.text.len;
     }
 
-    pub fn peek(self: *const Scanner) ?u8 {
+    pub fn peek(self: *const Lexer) ?u8 {
         return if (self.pos < self.text.len) self.text[self.pos] else null;
     }
 
-    pub fn startsWith(self: *const Scanner, needle: []const u8) bool {
+    pub fn startsWith(self: *const Lexer, needle: []const u8) bool {
         return std.mem.startsWith(u8, self.text[self.pos..], needle);
     }
 
     /// Record a syntax error at `pos` and return `error.SyntaxError`.
-    pub fn fail(self: *Scanner, pos: usize, comptime format: []const u8, args: anytype) Error {
+    pub fn fail(self: *Lexer, pos: usize, comptime format: []const u8, args: anytype) Error {
         const diagnostic = self.diagnostic orelse return error.SyntaxError;
         const at = @min(pos, self.text.len);
         diagnostic.* = .{ .pos = at };
@@ -144,12 +147,12 @@ pub const Scanner = struct {
         return error.SyntaxError;
     }
 
-    pub fn failHere(self: *Scanner, comptime format: []const u8, args: anytype) Error {
+    pub fn failHere(self: *Lexer, comptime format: []const u8, args: anytype) Error {
         return self.fail(self.pos, format, args);
     }
 
     /// Describe the current character for an error message.
-    pub fn describeHere(self: *const Scanner) Repr {
+    pub fn describeHere(self: *const Lexer) Repr {
         const char = self.peek() orelse return .{ .literal = "end of file" };
         if (isLineBreak(char)) return .{ .literal = "end of line" };
         const length = std.unicode.utf8ByteSequenceLength(char) catch 1;
@@ -157,20 +160,20 @@ pub const Scanner = struct {
         return .{ .quoted = self.text[self.pos..end] };
     }
 
-    // -- trivia ----------------------------------------------------------
+    // Trivia
 
     /// Skip spaces, tabs and comments, but never a line break. A block comment
     /// that spans lines counts as a line break, so the cursor stops on its `~*`.
-    pub fn skipInline(self: *Scanner) Error!void {
+    pub fn skipInline(self: *Lexer) Error!void {
         return self.skip(false);
     }
 
     /// Skip all whitespace (line breaks included) and comments.
-    pub fn skipIgnorable(self: *Scanner) Error!void {
+    pub fn skipIgnorable(self: *Lexer) Error!void {
         return self.skip(true);
     }
 
-    fn skip(self: *Scanner, newlines: bool) Error!void {
+    fn skip(self: *Lexer, newlines: bool) Error!void {
         const text = self.text;
         var i = self.pos;
         while (i < text.len) {
@@ -194,15 +197,15 @@ pub const Scanner = struct {
     }
 
     /// At a line break, the end of the file, or a block comment that spans lines.
-    pub fn atLineEnd(self: *const Scanner) bool {
+    pub fn atLineEnd(self: *const Lexer) bool {
         const char = self.peek() orelse return true;
         return isLineBreak(char) or self.startsWith(block_open);
     }
 
-    // -- literals --------------------------------------------------------
+    // Literals
 
     /// Read a quoted string at the cursor and return its decoded value.
-    pub fn scanString(self: *Scanner) Error![]const u8 {
+    pub fn scanString(self: *Lexer) Error![]const u8 {
         const text = self.text;
         const start = self.pos;
         const quote = text[start];
@@ -253,7 +256,7 @@ pub const Scanner = struct {
     }
 
     /// Decode `\xNN`, `\uNNNN` or `\UNNNNNNNN` whose marker is at `marker_at`.
-    fn scanHexEscape(self: *Scanner, out: *std.ArrayList(u8), marker_at: usize, escape_at: usize) Error!usize {
+    fn scanHexEscape(self: *Lexer, out: *std.ArrayList(u8), marker_at: usize, escape_at: usize) Error!usize {
         const text = self.text;
         const marker = text[marker_at];
         const width: usize = switch (marker) {
@@ -290,7 +293,7 @@ pub const Scanner = struct {
     }
 
     /// Consume up to (not including) a terminator or a comment.
-    pub fn scanUntil(self: *Scanner, kind: Terminators) []const u8 {
+    pub fn scanUntil(self: *Lexer, kind: Terminators) []const u8 {
         const text = self.text;
         var i = self.pos;
         while (i < text.len and !ends(kind, text[i]) and !isCommentAt(text, i)) i += 1;
@@ -368,7 +371,7 @@ fn writeRepr(writer: *std.Io.Writer, value: []const u8) std.Io.Writer.Error!void
     try writer.writeByte(quote);
 }
 
-// -- bare tokens ---------------------------------------------------------
+// Bare tokens
 
 /// Unicode whitespace, as Python's `str.isspace` defines it.
 fn isUnicodeSpace(code: u21) bool {
@@ -501,7 +504,7 @@ fn withoutUnderscores(buffer: []u8, text: []const u8) []const u8 {
 /// Numbers with `_` separators, a sign and `0x`/`0o`/`0b` prefixes, as in TOML and Python.
 fn parseNumber(text: []const u8) ?Value {
     var scratch: [128]u8 = undefined;
-    // shortcut: tokens over 128 bytes are never numbers; a literal that long is not a real config value
+    // Treat tokens longer than 128 bytes as strings.
     if (text.len > scratch.len) return null;
 
     const signed = text[0] == '+' or text[0] == '-';

@@ -1,4 +1,7 @@
-# .github/workflows/ci-py.yml
+# ci-py.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: CI (py)
 
 on:

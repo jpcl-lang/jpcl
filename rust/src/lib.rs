@@ -1,4 +1,7 @@
 // lib.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! jpcl: a hybrid JSON/TOML configuration language (`.jp` files).
 
 mod error;
@@ -7,7 +10,7 @@ mod json;
 
 mod parser;
 
-mod scanner;
+mod lexer;
 
 mod value;
 
@@ -35,7 +38,7 @@ pub fn parse_bytes(bytes: &[u8], options: &ParseOptions) -> Result<Object, Decod
         Ok(text) => parse(text, options),
         Err(error) => {
             let text = String::from_utf8_lossy(bytes);
-            let start = scanner::strip_bom(&text).as_ptr() as usize - text.as_ptr() as usize;
+            let start = lexer::strip_bom(&text).as_ptr() as usize - text.as_ptr() as usize;
             Err(DecodeError::new(
                 "invalid UTF-8".into(),
                 &text[start..],

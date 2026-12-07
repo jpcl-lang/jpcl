@@ -1,4 +1,7 @@
-# .github/workflows/ci-zig.yml
+# ci-zig.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: CI (zig)
 
 on:

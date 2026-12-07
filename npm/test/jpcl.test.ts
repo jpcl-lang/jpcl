@@ -1,3 +1,7 @@
+// jpcl.test.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /** Tests for the .jp parser, writer, file helpers, config object and CLI. */
 
 import { afterEach, describe, expect, test } from "bun:test";
@@ -58,7 +62,7 @@ function decodeError(fn: () => unknown): JPDecodeError {
   throw new Error("expected a JPDecodeError");
 }
 
-// -- reading ------------------------------------------------------------------
+// Reading
 
 describe("reading", () => {
   test("parses the reference document", () => {
@@ -270,7 +274,7 @@ describe("reading", () => {
   });
 });
 
-// -- duplicate keys -------------------------------------------------------------
+// Duplicate keys
 
 describe("duplicate keys", () => {
   test("raise by default", () => {
@@ -298,7 +302,7 @@ describe("duplicate keys", () => {
   });
 });
 
-// -- errors ---------------------------------------------------------------------
+// Errors
 
 describe("errors", () => {
   test.each([
@@ -339,7 +343,7 @@ describe("errors", () => {
   });
 });
 
-// -- writing --------------------------------------------------------------------
+// Writing
 
 describe("writing", () => {
   test("dumps matches the reference style", () => {
@@ -489,7 +493,7 @@ describe("writing", () => {
   });
 });
 
-// -- files ----------------------------------------------------------------------
+// Files
 
 describe("files", () => {
   test("load and dump paths", async () => {
@@ -583,7 +587,7 @@ describe("files", () => {
   });
 });
 
-// -- JPConfig -------------------------------------------------------------------
+// JPConfig
 
 describe("JPConfig", () => {
   test("behaves like a map", () => {
@@ -728,7 +732,7 @@ describe("JPConfig", () => {
   });
 });
 
-// -- command line ---------------------------------------------------------------
+// Command line
 
 function run(argv: string[], stdin = ""): { code: number; out: string; err: string } {
   let out = "";

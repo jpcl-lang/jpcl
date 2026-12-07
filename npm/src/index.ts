@@ -1,3 +1,7 @@
+// index.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * jpcl -- a hybrid JSON/TOML configuration language.
  *

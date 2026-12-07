@@ -1,3 +1,7 @@
+// parser.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * Recursive-descent parser for the `.jp` format.
  *
@@ -26,11 +30,11 @@ import {
   HEADER_END,
   KEY_END,
   VALUE_END,
-  Scanner,
+  Lexer,
   interpretBare,
   repr,
   type IntegerMode,
-} from "./scanner.js";
+} from "./lexer.js";
 import { isPlainObject, setOwn, type JPObject, type JPValue } from "./values.js";
 
 /**
@@ -63,7 +67,7 @@ export interface ParseOptions {
 
 /** Parses one `.jp` document into plain objects and arrays. */
 export class Parser {
-  private readonly scanner: Scanner;
+  private readonly lexer: Lexer;
   private readonly duplicateKeys: DuplicateKeys;
   private readonly integers: IntegerMode;
   private depth = 0;
@@ -80,23 +84,21 @@ export class Parser {
     if (!["auto", "bigint", "number"].includes(integers)) {
       throw new RangeError(`integers must be 'auto', 'bigint' or 'number', got ${String(integers)}`);
     }
-    this.scanner = new Scanner(text, filename);
+    this.lexer = new Lexer(text, filename);
     this.duplicateKeys = duplicateKeys;
     this.integers = integers;
   }
 
-  // -- entry point -------------------------------------------------------
-
   /** Parse the whole document and return its root object. */
   parse(): JPObject {
-    const { scanner } = this;
+    const { lexer } = this;
     const root: JPObject = {};
     let current = root;
 
     while (true) {
-      scanner.skipIgnorable();
-      if (scanner.eof) return root;
-      if (scanner.peek() === "[") {
+      lexer.skipIgnorable();
+      if (lexer.eof) return root;
+      if (lexer.peek() === "[") {
         current = this.parseHeader(root);
         continue;
       }
@@ -106,59 +108,59 @@ export class Parser {
     }
   }
 
-  // -- sections ----------------------------------------------------------
+  // Sections
 
   /** Parse `[a.b.c]` and return the object its entries belong to. */
   private parseHeader(root: JPObject): JPObject {
-    const { scanner } = this;
-    const start = scanner.pos;
-    scanner.advance(); // '['
+    const { lexer } = this;
+    const start = lexer.pos;
+    lexer.advance(); // '['
 
     const path: string[] = [];
     let pendingDot = false;
     while (true) {
-      scanner.skipInline();
-      let char = scanner.peek();
-      if (scanner.atLineEnd()) {
-        throw scanner.error("unterminated section header", start);
+      lexer.skipInline();
+      let char = lexer.peek();
+      if (lexer.atLineEnd()) {
+        throw lexer.error("unterminated section header", start);
       }
       if (char === "]") {
-        if (path.length === 0) throw scanner.error("section header cannot be empty", start);
-        if (pendingDot) throw scanner.error("section header segment cannot be empty");
-        scanner.advance();
+        if (path.length === 0) throw lexer.error("section header cannot be empty", start);
+        if (pendingDot) throw lexer.error("section header segment cannot be empty");
+        lexer.advance();
         break;
       }
       if (char === '"' || char === "'") {
-        path.push(scanner.scanString());
+        path.push(lexer.scanString());
       } else {
-        const segment = scanner.scanUntil(HEADER_END).trim();
-        if (!segment) throw scanner.error("section header segment cannot be empty");
+        const segment = lexer.scanUntil(HEADER_END).trim();
+        if (!segment) throw lexer.error("section header segment cannot be empty");
         path.push(segment);
       }
       pendingDot = false;
 
-      scanner.skipInline();
-      char = scanner.peek();
+      lexer.skipInline();
+      char = lexer.peek();
       if (char === ".") {
-        scanner.advance();
+        lexer.advance();
         pendingDot = true;
         continue;
       }
       if (char === "]") {
-        scanner.advance();
+        lexer.advance();
         break;
       }
-      if (scanner.atLineEnd()) {
-        throw scanner.error("unterminated section header", start);
+      if (lexer.atLineEnd()) {
+        throw lexer.error("unterminated section header", start);
       }
-      throw scanner.error(
-        `expected '.' or ']' in section header, found ${scanner.describeHere()}`,
+      throw lexer.error(
+        `expected '.' or ']' in section header, found ${lexer.describeHere()}`,
       );
     }
 
-    scanner.skipInline();
-    if (!scanner.atLineEnd()) {
-      throw scanner.error(`unexpected ${scanner.describeHere()} after section header`);
+    lexer.skipInline();
+    if (!lexer.atLineEnd()) {
+      throw lexer.error(`unexpected ${lexer.describeHere()} after section header`);
     }
 
     return this.openSection(root, path, start);
@@ -166,10 +168,10 @@ export class Parser {
 
   /** Create or reuse the nested object addressed by `path`. */
   private openSection(root: JPObject, path: string[], start: number): JPObject {
-    const { scanner } = this;
+    const { lexer } = this;
     const id = JSON.stringify(path);
     if (this.defined.has(id) && this.duplicateKeys === "error") {
-      throw scanner.error(`section '[${path.join(".")}]' is defined twice`, start);
+      throw lexer.error(`section '[${path.join(".")}]' is defined twice`, start);
     }
     this.defined.add(id);
 
@@ -183,7 +185,7 @@ export class Parser {
       }
       const existing = node[part];
       if (!isPlainObject(existing)) {
-        throw scanner.error(
+        throw lexer.error(
           `cannot open section '[${path.join(".")}]': ` +
             `'${path.slice(0, depth + 1).join(".")}' is already a non-section value`,
           start,
@@ -194,85 +196,85 @@ export class Parser {
     return node;
   }
 
-  // -- entries -----------------------------------------------------------
+  // Entries
 
   /** Parse `key: value` and return `[key, value, keyPosition]`. */
   private parseEntry(): [string, JPValue, number] {
-    const { scanner } = this;
-    scanner.skipInline();
-    const keyPos = scanner.pos;
+    const { lexer } = this;
+    lexer.skipInline();
+    const keyPos = lexer.pos;
     const key = this.parseKey();
 
-    scanner.skipInline();
-    if (scanner.peek() !== ":") {
-      throw scanner.error(`expected ':' after key ${repr(key)}, found ${scanner.describeHere()}`);
+    lexer.skipInline();
+    if (lexer.peek() !== ":") {
+      throw lexer.error(`expected ':' after key ${repr(key)}, found ${lexer.describeHere()}`);
     }
-    scanner.advance();
+    lexer.advance();
     return [key, this.parseOptionalValue(), keyPos];
   }
 
   /** Read a quoted or bare key. */
   private parseKey(): string {
-    const { scanner } = this;
-    const char = scanner.peek();
-    if (char === undefined) throw scanner.error("expected a key, found end of file");
-    if (char === '"' || char === "'") return scanner.scanString();
-    if (char === "}" || char === "]") throw scanner.error(`unexpected ${scanner.describeHere()}`);
+    const { lexer } = this;
+    const char = lexer.peek();
+    if (char === undefined) throw lexer.error("expected a key, found end of file");
+    if (char === '"' || char === "'") return lexer.scanString();
+    if (char === "}" || char === "]") throw lexer.error(`unexpected ${lexer.describeHere()}`);
 
-    const start = scanner.pos;
-    const key = scanner.scanUntil(KEY_END).trim();
-    if (!key) throw scanner.error(`expected a key, found ${scanner.describeHere()}`, start);
+    const start = lexer.pos;
+    const key = lexer.scanUntil(KEY_END).trim();
+    if (!key) throw lexer.error(`expected a key, found ${lexer.describeHere()}`, start);
     return key;
   }
 
   /** Read the value after a `:`, or `null` when the value is empty. */
   private parseOptionalValue(): JPValue {
-    const { scanner } = this;
-    scanner.skipInline();
-    const char = scanner.peek();
-    if (char === "," || scanner.atLineEnd()) return null;
+    const { lexer } = this;
+    lexer.skipInline();
+    const char = lexer.peek();
+    if (char === "," || lexer.atLineEnd()) return null;
     return this.parseValue();
   }
 
   /** Read any value at the cursor. */
   private parseValue(): JPValue {
-    const { scanner } = this;
-    const char = scanner.peek();
+    const { lexer } = this;
+    const char = lexer.peek();
     if (char === "{") return this.parseObject();
     if (char === "[") return this.parseArray();
-    if (char === '"' || char === "'") return scanner.scanString();
-    return interpretBare(scanner.scanUntil(VALUE_END), this.integers);
+    if (char === '"' || char === "'") return lexer.scanString();
+    return interpretBare(lexer.scanUntil(VALUE_END), this.integers);
   }
 
-  // -- containers --------------------------------------------------------
+  // Containers
 
   private enter(start: number): void {
     this.depth++;
     if (this.depth > MAX_DEPTH) {
-      throw this.scanner.error(`nesting deeper than ${MAX_DEPTH} levels`, start);
+      throw this.lexer.error(`nesting deeper than ${MAX_DEPTH} levels`, start);
     }
   }
 
   /** Parse `{ key: value, ... }`. */
   private parseObject(): JPObject {
-    const { scanner } = this;
-    const start = scanner.pos;
+    const { lexer } = this;
+    const start = lexer.pos;
     this.enter(start);
-    scanner.advance(); // '{'
+    lexer.advance(); // '{'
     const obj: JPObject = {};
 
     while (true) {
-      scanner.skipIgnorable();
-      const char = scanner.peek();
-      if (char === undefined) throw scanner.error("unterminated object: missing '}'", start);
+      lexer.skipIgnorable();
+      const char = lexer.peek();
+      if (char === undefined) throw lexer.error("unterminated object: missing '}'", start);
       if (char === "}") {
-        scanner.advance();
+        lexer.advance();
         this.depth--;
         return obj;
       }
       if (char === ",") {
         // Tolerate stray or repeated separators.
-        scanner.advance();
+        lexer.advance();
         continue;
       }
       const [key, value, keyPos] = this.parseEntry();
@@ -283,59 +285,59 @@ export class Parser {
 
   /** Parse `[ value, ... ]`. */
   private parseArray(): JPValue[] {
-    const { scanner } = this;
-    const start = scanner.pos;
+    const { lexer } = this;
+    const start = lexer.pos;
     this.enter(start);
-    scanner.advance(); // '['
+    lexer.advance(); // '['
     const items: JPValue[] = [];
 
     while (true) {
-      scanner.skipIgnorable();
-      const char = scanner.peek();
-      if (char === undefined) throw scanner.error("unterminated array: missing ']'", start);
+      lexer.skipIgnorable();
+      const char = lexer.peek();
+      if (char === undefined) throw lexer.error("unterminated array: missing ']'", start);
       if (char === "]") {
-        scanner.advance();
+        lexer.advance();
         this.depth--;
         return items;
       }
       if (char === ",") {
-        scanner.advance();
+        lexer.advance();
         continue;
       }
-      if (char === "}") throw scanner.error("unterminated array: found '}' before ']'", start);
+      if (char === "}") throw lexer.error("unterminated array: found '}' before ']'", start);
       items.push(this.parseValue());
       this.consumeSeparator("]");
     }
   }
 
-  // -- separators and storage -------------------------------------------
+  // Separators and storage
 
   /** Require a `,`, a line break, or the closing bracket after a value. */
   private consumeSeparator(closing: "}" | "]" | null): void {
-    const { scanner } = this;
-    scanner.skipInline();
-    if (scanner.atLineEnd()) return;
-    const char = scanner.peek();
+    const { lexer } = this;
+    lexer.skipInline();
+    if (lexer.atLineEnd()) return;
+    const char = lexer.peek();
     if (char === ",") {
-      scanner.advance();
+      lexer.advance();
       return;
     }
     if (closing !== null && char === closing) return;
     if (closing === null && char === "[") {
       // A section header always starts its own line; reaching one here means
       // the previous entry never ended.
-      throw scanner.error("expected a line break before a section header");
+      throw lexer.error("expected a line break before a section header");
     }
     const expected =
       closing === null ? "',' or a line break" : `',', a line break or '${closing}'`;
-    throw scanner.error(`expected ${expected} after value, found ${scanner.describeHere()}`);
+    throw lexer.error(`expected ${expected} after value, found ${lexer.describeHere()}`);
   }
 
   /** Insert `key` into `target`, applying the duplicate-key policy. */
   private store(target: JPObject, key: string, value: JPValue, keyPos: number): void {
     if (Object.hasOwn(target, key)) {
       if (this.duplicateKeys === "error") {
-        throw this.scanner.error(`duplicate key ${repr(key)}`, keyPos);
+        throw this.lexer.error(`duplicate key ${repr(key)}`, keyPos);
       }
       if (this.duplicateKeys === "first") return;
     }

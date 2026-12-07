@@ -1,3 +1,7 @@
+~~ servers.example.jp
+~~ Copyright (c) 2026 Clove Twilight
+~~ SPDX-License-Identifier: MIT
+
 ~~ Template config -- copy to servers.jp and fill in.
 ~~ Section names are Discord guild IDs; they stay strings when parsed.
 

@@ -1,4 +1,7 @@
-# .github/workflows/publish-npm.yml
+# publish-npm.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Publish (npm)
 
 # Publishes to npm with Trusted Publishing (OIDC) -- there are no npm tokens or

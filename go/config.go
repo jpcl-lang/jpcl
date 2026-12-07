@@ -1,4 +1,7 @@
 // config.go
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package jpcl
 
 import (
@@ -73,7 +76,7 @@ func (c *JPConfig) SetFilePath(path string) {
 	c.path = &path
 }
 
-// -- dotted paths ---------------------------------------------------------
+// Dotted paths
 
 func (c *JPConfig) GetPath(path string, def any) any {
 	var node any = c.Data
@@ -135,26 +138,25 @@ func (c *JPConfig) Section(name string, create bool) (*Object, error) {
 	return obj, nil
 }
 
-// -- whole-document operations ---------------------------------------------
+// Whole-document operations
 
 func (c *JPConfig) Merge(other *Object, deep bool) {
 	mergeInto(c.Data, other, deep)
 }
 
 func mergeInto(target, source *Object, deep bool) {
-	for _, k := range source.Keys() {
-		v, _ := source.Get(k)
+	for _, key := range source.Keys() {
+		value, _ := source.Get(key)
 		if deep {
-			if cur, ok := target.Get(k); ok {
-				if curObj, isCurObject := cur.(*Object); isCurObject {
-					if srcObj, isSrcObject := v.(*Object); isSrcObject {
-						mergeInto(curObj, srcObj, true)
-						continue
-					}
-				}
+			current, _ := target.Get(key)
+			targetSection, targetIsSection := current.(*Object)
+			sourceSection, sourceIsSection := value.(*Object)
+			if targetIsSection && sourceIsSection {
+				mergeInto(targetSection, sourceSection, true)
+				continue
 			}
 		}
-		target.Set(k, v)
+		target.Set(key, value)
 	}
 }
 

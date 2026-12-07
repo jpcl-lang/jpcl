@@ -1,0 +1,63 @@
+# publish-csharp.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
+name: Publish (csharp)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "csharp/v[0-9]+.[0-9]+.[0-9]+"
+
+permissions: {}
+
+concurrency:
+  group: nuget-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'csharp/v')
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "8.0.x"
+      - name: Verify versions and pack
+        run: |
+          version="${GITHUB_REF_NAME#csharp/v}"
+          for project in 'c#/Jpcl/Jpcl.csproj' 'c#/Jpcl.Cli/Jpcl.Cli.csproj'; do
+            actual=$(dotnet msbuild "$project" -getProperty:Version)
+            if [[ "$actual" != "$version" ]]; then
+              echo "::error::$project version ($actual) does not match the tag ($version)"
+              exit 1
+            fi
+            dotnet pack "$project" --configuration Release --output artifacts
+          done
+      - name: Sign in to NuGet
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: jpcl
+      - name: Publish packages
+        env:
+          NUGET_API_KEY: ${{ steps.nuget.outputs.NUGET_API_KEY }}
+        run: |
+          version="${GITHUB_REF_NAME#csharp/v}"
+          for package in Jpcl Jpcl.Cli; do
+            dotnet nuget push "artifacts/$package.$version.nupkg" \
+              --source https://api.nuget.org/v3/index.json --api-key "$NUGET_API_KEY" --skip-duplicate
+          done
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes artifacts/*.nupkg
+          fi

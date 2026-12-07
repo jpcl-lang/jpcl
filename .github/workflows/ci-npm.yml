@@ -1,4 +1,7 @@
-# .github/workflows/ci-npm.yml
+# ci-npm.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: CI (npm)
 
 on:

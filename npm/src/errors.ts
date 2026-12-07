@@ -1,3 +1,7 @@
+// errors.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * Error hierarchy for the `.jp` configuration format.
  *

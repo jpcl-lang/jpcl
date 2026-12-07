@@ -1,4 +1,7 @@
 // error.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! Errors for parsing, writing and file access.
 
 use std::fmt;

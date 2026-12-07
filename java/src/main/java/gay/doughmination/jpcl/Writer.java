@@ -1,6 +1,7 @@
-/* Writer.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Writer.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.math.BigDecimal;
@@ -11,7 +12,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/** Turns values back into {@code .jp} source in one fixed, deterministic style. */
+/** Writes values as {@code .jp} source. */
 final class Writer {
     private final StringifyOptions options;
 
@@ -36,7 +37,7 @@ final class Writer {
                 }
                 blocks.add(block.toString());
             } else {
-                // A root scalar after a header would be read back into that section, so hoist it
+                // Write root scalars first. A section header claims the keys that follow.
                 preamble.add(entry(item.getKey(), item.getValue(), 0));
             }
         }

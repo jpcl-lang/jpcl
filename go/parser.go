@@ -1,4 +1,7 @@
 // parser.go
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package jpcl
 
 import (
@@ -23,7 +26,7 @@ type ParseOptions struct {
 }
 
 type parser struct {
-	scanner       *scanner
+	lexer       *lexer
 	duplicateKeys DuplicateKeys
 	depth         int
 	defined       map[string]struct{}
@@ -40,7 +43,7 @@ func newParser(text string, opts ParseOptions) (*parser, error) {
 		return nil, fmt.Errorf("duplicateKeys must be \"error\", \"first\" or \"last\", got %q", dk)
 	}
 	return &parser{
-		scanner:       newScanner(text, opts.Filename),
+		lexer:       newLexer(text, opts.Filename),
 		duplicateKeys: dk,
 		defined:       make(map[string]struct{}),
 	}, nil
@@ -55,7 +58,7 @@ func Parse(text string, opts ParseOptions) (*Object, error) {
 }
 
 func (p *parser) parse() (*Object, error) {
-	s := p.scanner
+	s := p.lexer
 	root := NewObject()
 	current := root
 
@@ -88,7 +91,7 @@ func (p *parser) parse() (*Object, error) {
 }
 
 func (p *parser) parseHeader(root *Object) (*Object, error) {
-	s := p.scanner
+	s := p.lexer
 	start := s.pos
 	s.advance() // '['
 
@@ -158,7 +161,7 @@ func (p *parser) parseHeader(root *Object) (*Object, error) {
 }
 
 func (p *parser) openSection(root *Object, path []string, start int) (*Object, error) {
-	s := p.scanner
+	s := p.lexer
 	id := strings.Join(path, "\x1f")
 	if _, seen := p.defined[id]; seen && p.duplicateKeys == DuplicateError {
 		return nil, s.errorAt(fmt.Sprintf("section '[%s]' is defined twice", strings.Join(path, ".")), start)
@@ -188,7 +191,7 @@ func (p *parser) openSection(root *Object, path []string, start int) (*Object, e
 }
 
 func (p *parser) parseEntry() (string, any, int, error) {
-	s := p.scanner
+	s := p.lexer
 	if err := s.skipInline(); err != nil {
 		return "", nil, 0, err
 	}
@@ -215,7 +218,7 @@ func (p *parser) parseEntry() (string, any, int, error) {
 }
 
 func (p *parser) parseKey() (string, error) {
-	s := p.scanner
+	s := p.lexer
 	ch, ok := s.peek()
 	if !ok {
 		return "", s.errorHere("expected a key, found end of file")
@@ -236,7 +239,7 @@ func (p *parser) parseKey() (string, error) {
 }
 
 func (p *parser) parseOptionalValue() (any, error) {
-	s := p.scanner
+	s := p.lexer
 	if err := s.skipInline(); err != nil {
 		return nil, err
 	}
@@ -247,7 +250,7 @@ func (p *parser) parseOptionalValue() (any, error) {
 }
 
 func (p *parser) parseValue() (any, error) {
-	s := p.scanner
+	s := p.lexer
 	ch, ok := s.peek()
 	if ok && ch == '{' {
 		return p.parseObject()
@@ -264,13 +267,13 @@ func (p *parser) parseValue() (any, error) {
 func (p *parser) enter(start int) error {
 	p.depth++
 	if p.depth > MaxDepth {
-		return p.scanner.errorAt(fmt.Sprintf("nesting deeper than %d levels", MaxDepth), start)
+		return p.lexer.errorAt(fmt.Sprintf("nesting deeper than %d levels", MaxDepth), start)
 	}
 	return nil
 }
 
 func (p *parser) parseObject() (*Object, error) {
-	s := p.scanner
+	s := p.lexer
 	start := s.pos
 	if err := p.enter(start); err != nil {
 		return nil, err
@@ -309,7 +312,7 @@ func (p *parser) parseObject() (*Object, error) {
 }
 
 func (p *parser) parseArray() ([]any, error) {
-	s := p.scanner
+	s := p.lexer
 	start := s.pos
 	if err := p.enter(start); err != nil {
 		return nil, err
@@ -349,7 +352,7 @@ func (p *parser) parseArray() ([]any, error) {
 }
 
 func (p *parser) consumeSeparator(closing string) error {
-	s := p.scanner
+	s := p.lexer
 	if err := s.skipInline(); err != nil {
 		return err
 	}
@@ -377,7 +380,7 @@ func (p *parser) consumeSeparator(closing string) error {
 func (p *parser) store(target *Object, key string, value any, keyPos int) error {
 	if _, exists := target.Get(key); exists {
 		if p.duplicateKeys == DuplicateError {
-			return p.scanner.errorAt(fmt.Sprintf("duplicate key %s", strconv.Quote(key)), keyPos)
+			return p.lexer.errorAt(fmt.Sprintf("duplicate key %s", strconv.Quote(key)), keyPos)
 		}
 		if p.duplicateKeys == DuplicateFirst {
 			return nil

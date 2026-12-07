@@ -1,4 +1,7 @@
-# .github/workflows/publish-rust.yml
+# publish-rust.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Publish (rust)
 
 # A rust/vX.Y.Z tag publishes the crate to crates.io with trusted publishing

@@ -1,3 +1,7 @@
+# parser.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """Recursive-descent parser for the ``.jp`` format.
 
 Grammar
@@ -25,7 +29,7 @@ Two rules keep the format unambiguous:
 from __future__ import annotations
 
 from .errors import JPDecodeError
-from .scanner import HEADER_END, KEY_END, VALUE_END, Scanner, interpret_bare
+from .lexer import HEADER_END, KEY_END, VALUE_END, Lexer, interpret_bare
 
 __all__ = ["Parser", "parse"]
 
@@ -62,7 +66,7 @@ class Parser:
                 f"duplicate_keys must be one of {_DUPLICATE_POLICIES!r}, "
                 f"got {duplicate_keys!r}"
             )
-        self.scanner = Scanner(text, filename)
+        self.lexer = Lexer(text, filename)
         self.duplicate_keys = duplicate_keys
         self.dict_factory = dict_factory or dict
         self._depth = 0
@@ -70,77 +74,75 @@ class Parser:
         # detect '[a]' appearing twice.
         self._defined: set[tuple[str, ...]] = set()
 
-    # -- entry point -----------------------------------------------------
-
     def parse(self) -> dict:
         """Parse the whole document and return its root mapping."""
-        scanner = self.scanner
+        lexer = self.lexer
         root = self.dict_factory()
         current = root
 
         while True:
-            scanner.skip_ignorable()
-            if scanner.eof:
+            lexer.skip_ignorable()
+            if lexer.eof:
                 return root
-            if scanner.peek() == "[":
+            if lexer.peek() == "[":
                 current = self._parse_header(root)
                 continue
             key, value, key_pos = self._parse_entry()
             self._store(current, key, value, key_pos)
             self._consume_separator(None)
 
-    # -- sections --------------------------------------------------------
+    # Sections
 
     def _parse_header(self, root: dict) -> dict:
         """Parse ``[a.b.c]`` and return the mapping its entries belong to."""
-        scanner = self.scanner
-        start = scanner.pos
-        scanner.advance()  # '['
+        lexer = self.lexer
+        start = lexer.pos
+        lexer.advance()  # '['
 
         path: list[str] = []
         pending_dot = False
         while True:
-            scanner.skip_inline()
-            char = scanner.peek()
-            if scanner.at_line_end():
-                raise scanner.error("unterminated section header", start)
+            lexer.skip_inline()
+            char = lexer.peek()
+            if lexer.at_line_end():
+                raise lexer.error("unterminated section header", start)
             if char == "]":
                 if not path:
-                    raise scanner.error("section header cannot be empty", start)
+                    raise lexer.error("section header cannot be empty", start)
                 if pending_dot:
-                    raise scanner.error("section header segment cannot be empty")
-                scanner.advance()
+                    raise lexer.error("section header segment cannot be empty")
+                lexer.advance()
                 break
             if char in "\"'":
-                path.append(scanner.scan_string())
+                path.append(lexer.scan_string())
             else:
-                segment = scanner.scan_until(HEADER_END).strip()
+                segment = lexer.scan_until(HEADER_END).strip()
                 if not segment:
-                    raise scanner.error(
-                        "section header segment cannot be empty", scanner.pos
+                    raise lexer.error(
+                        "section header segment cannot be empty", lexer.pos
                     )
                 path.append(segment)
             pending_dot = False
 
-            scanner.skip_inline()
-            char = scanner.peek()
+            lexer.skip_inline()
+            char = lexer.peek()
             if char == ".":
-                scanner.advance()
+                lexer.advance()
                 pending_dot = True
                 continue
             if char == "]":
-                scanner.advance()
+                lexer.advance()
                 break
-            if scanner.at_line_end():
-                raise scanner.error("unterminated section header", start)
-            raise scanner.error(
-                f"expected '.' or ']' in section header, found {scanner.describe_here()}"
+            if lexer.at_line_end():
+                raise lexer.error("unterminated section header", start)
+            raise lexer.error(
+                f"expected '.' or ']' in section header, found {lexer.describe_here()}"
             )
 
-        scanner.skip_inline()
-        if not scanner.at_line_end():
-            raise scanner.error(
-                f"unexpected {scanner.describe_here()} after section header"
+        lexer.skip_inline()
+        if not lexer.at_line_end():
+            raise lexer.error(
+                f"unexpected {lexer.describe_here()} after section header"
             )
 
         return self._open_section(root, tuple(path), start)
@@ -149,10 +151,10 @@ class Parser:
         self, root: dict, path: tuple[str, ...], start: int
     ) -> dict:
         """Create or reuse the nested mapping addressed by *path*."""
-        scanner = self.scanner
+        lexer = self.lexer
         if path in self._defined and self.duplicate_keys == "error":
             pretty = ".".join(path)
-            raise scanner.error(f"section '[{pretty}]' is defined twice", start)
+            raise lexer.error(f"section '[{pretty}]' is defined twice", start)
         self._defined.add(path)
 
         node = root
@@ -165,7 +167,7 @@ class Parser:
                 continue
             if not isinstance(existing, dict):
                 pretty = ".".join(path[: depth + 1])
-                raise scanner.error(
+                raise lexer.error(
                     f"cannot open section '[{'.'.join(path)}]': "
                     f"'{pretty}' is already a non-section value",
                     start,
@@ -173,92 +175,92 @@ class Parser:
             node = existing
         return node
 
-    # -- entries ---------------------------------------------------------
+    # Entries
 
     def _parse_entry(self) -> tuple[str, object, int]:
         """Parse ``key: value`` and return ``(key, value, key_position)``."""
-        scanner = self.scanner
-        scanner.skip_inline()
-        key_pos = scanner.pos
+        lexer = self.lexer
+        lexer.skip_inline()
+        key_pos = lexer.pos
         key = self._parse_key()
 
-        scanner.skip_inline()
-        if scanner.peek() != ":":
-            raise scanner.error(
-                f"expected ':' after key {key!r}, found {scanner.describe_here()}"
+        lexer.skip_inline()
+        if lexer.peek() != ":":
+            raise lexer.error(
+                f"expected ':' after key {key!r}, found {lexer.describe_here()}"
             )
-        scanner.advance()
+        lexer.advance()
         return key, self._parse_optional_value(), key_pos
 
     def _parse_key(self) -> str:
         """Read a quoted or bare key."""
-        scanner = self.scanner
-        char = scanner.peek()
+        lexer = self.lexer
+        char = lexer.peek()
         if char is None:
-            raise scanner.error("expected a key, found end of file")
+            raise lexer.error("expected a key, found end of file")
         if char in "\"'":
-            return scanner.scan_string()
+            return lexer.scan_string()
         if char in "}]":
-            raise scanner.error(f"unexpected {scanner.describe_here()}")
+            raise lexer.error(f"unexpected {lexer.describe_here()}")
 
-        start = scanner.pos
-        key = scanner.scan_until(KEY_END).strip()
+        start = lexer.pos
+        key = lexer.scan_until(KEY_END).strip()
         if not key:
-            raise scanner.error(
-                f"expected a key, found {scanner.describe_here()}", start
+            raise lexer.error(
+                f"expected a key, found {lexer.describe_here()}", start
             )
         return key
 
     def _parse_optional_value(self) -> object:
         """Read the value after a ``:``, or ``None`` when the value is empty."""
-        scanner = self.scanner
-        scanner.skip_inline()
-        char = scanner.peek()
-        if char == "," or scanner.at_line_end():
+        lexer = self.lexer
+        lexer.skip_inline()
+        char = lexer.peek()
+        if char == "," or lexer.at_line_end():
             return None
         return self._parse_value()
 
     def _parse_value(self) -> object:
         """Read any value at the cursor."""
-        scanner = self.scanner
-        char = scanner.peek()
+        lexer = self.lexer
+        char = lexer.peek()
         if char == "{":
             return self._parse_object()
         if char == "[":
             return self._parse_array()
         if char in "\"'":
-            return scanner.scan_string()
-        return interpret_bare(scanner.scan_until(VALUE_END))
+            return lexer.scan_string()
+        return interpret_bare(lexer.scan_until(VALUE_END))
 
-    # -- containers ------------------------------------------------------
+    # Containers
 
     def _enter(self, start: int) -> None:
         self._depth += 1
         if self._depth > MAX_DEPTH:
-            raise self.scanner.error(
+            raise self.lexer.error(
                 f"nesting deeper than {MAX_DEPTH} levels", start
             )
 
     def _parse_object(self) -> dict:
         """Parse ``{ key: value, ... }``."""
-        scanner = self.scanner
-        start = scanner.pos
+        lexer = self.lexer
+        start = lexer.pos
         self._enter(start)
-        scanner.advance()  # '{'
+        lexer.advance()  # '{'
         obj = self.dict_factory()
 
         while True:
-            scanner.skip_ignorable()
-            char = scanner.peek()
+            lexer.skip_ignorable()
+            char = lexer.peek()
             if char is None:
-                raise scanner.error("unterminated object: missing '}'", start)
+                raise lexer.error("unterminated object: missing '}'", start)
             if char == "}":
-                scanner.advance()
+                lexer.advance()
                 self._depth -= 1
                 return obj
             if char == ",":
                 # Tolerate stray or repeated separators.
-                scanner.advance()
+                lexer.advance()
                 continue
             key, value, key_pos = self._parse_entry()
             self._store(obj, key, value, key_pos)
@@ -266,59 +268,59 @@ class Parser:
 
     def _parse_array(self) -> list:
         """Parse ``[ value, ... ]``."""
-        scanner = self.scanner
-        start = scanner.pos
+        lexer = self.lexer
+        start = lexer.pos
         self._enter(start)
-        scanner.advance()  # '['
+        lexer.advance()  # '['
         items: list[object] = []
 
         while True:
-            scanner.skip_ignorable()
-            char = scanner.peek()
+            lexer.skip_ignorable()
+            char = lexer.peek()
             if char is None:
-                raise scanner.error("unterminated array: missing ']'", start)
+                raise lexer.error("unterminated array: missing ']'", start)
             if char == "]":
-                scanner.advance()
+                lexer.advance()
                 self._depth -= 1
                 return items
             if char == ",":
-                scanner.advance()
+                lexer.advance()
                 continue
             if char == "}":
-                raise scanner.error("unterminated array: found '}' before ']'", start)
+                raise lexer.error("unterminated array: found '}' before ']'", start)
             items.append(self._parse_value())
             self._consume_separator("]")
 
-    # -- separators and storage -----------------------------------------
+    # Separators and storage
 
     def _consume_separator(self, closing: str | None) -> None:
         """Require a ``,``, a line break, or the closing bracket after a value."""
-        scanner = self.scanner
-        scanner.skip_inline()
-        if scanner.at_line_end():
+        lexer = self.lexer
+        lexer.skip_inline()
+        if lexer.at_line_end():
             return
-        char = scanner.peek()
+        char = lexer.peek()
         if char == ",":
-            scanner.advance()
+            lexer.advance()
             return
         if closing is not None and char == closing:
             return
         if closing is None and char == "[":
             # A section header always starts its own line; reaching one here
             # means the previous entry never ended.
-            raise scanner.error("expected a line break before a section header")
+            raise lexer.error("expected a line break before a section header")
         expected = "',' or a line break"
         if closing is not None:
             expected = f"',', a line break or '{closing}'"
-        raise scanner.error(
-            f"expected {expected} after value, found {scanner.describe_here()}"
+        raise lexer.error(
+            f"expected {expected} after value, found {lexer.describe_here()}"
         )
 
     def _store(self, target: dict, key: str, value: object, key_pos: int) -> None:
         """Insert ``key`` into ``target``, applying the duplicate-key policy."""
         if key in target:
             if self.duplicate_keys == "error":
-                raise self.scanner.error(f"duplicate key {key!r}", key_pos)
+                raise self.lexer.error(f"duplicate key {key!r}", key_pos)
             if self.duplicate_keys == "first":
                 return
         target[key] = value

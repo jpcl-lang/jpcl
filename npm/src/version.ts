@@ -1,3 +1,7 @@
+// version.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 import { createRequire } from "node:module";
 
 /**

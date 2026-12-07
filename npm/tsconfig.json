@@ -1,3 +1,7 @@
+// tsconfig.json
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 {
   // Type-checks the sources and tests. Emitting is tsconfig.build.json's job.
   "compilerOptions": {

@@ -1,4 +1,7 @@
-# .github/workflows/ci-go.yml
+# ci-go.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: CI (go)
 
 on:

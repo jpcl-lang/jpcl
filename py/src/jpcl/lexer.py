@@ -1,19 +1,23 @@
+# lexer.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """Character-level scanning primitives for the ``.jp`` format.
 
-The scanner owns the cursor and every *lexical* concern: whitespace, comments,
+The lexer owns the cursor and every *lexical* concern: whitespace, comments,
 quoted strings, and the interpretation of bare (unquoted) tokens.  It knows
 nothing about the grammar -- that lives in :mod:`jpcl.parser`.
 
 The format is deliberately context sensitive (``[`` opens a section header at
 the top level but an array everywhere else), so there is no standalone token
-stream; the parser drives the scanner directly.
+stream; the parser drives the lexer directly.
 """
 
 from __future__ import annotations
 
 from .errors import JPDecodeError
 
-__all__ = ["Scanner", "interpret_bare", "KEYWORDS"]
+__all__ = ["Lexer", "interpret_bare", "KEYWORDS"]
 
 #: Whitespace that never terminates a line.
 INLINE_SPACE = " \t\f\v"
@@ -124,7 +128,7 @@ def _is_comment_at(text: str, i: int) -> bool:
     return text.startswith(LINE_COMMENT, i) or text.startswith(BLOCK_OPEN, i)
 
 
-class Scanner:
+class Lexer:
     """A cursor over the source text with lexical helpers.
 
     Args:
@@ -141,7 +145,7 @@ class Scanner:
         self.filename = filename
         self._len = len(self.text)
 
-    # -- cursor ----------------------------------------------------------
+    # Cursor
 
     @property
     def eof(self) -> bool:
@@ -175,7 +179,7 @@ class Scanner:
             return "end of line"
         return repr(char)
 
-    # -- trivia ----------------------------------------------------------
+    # Trivia
 
     def skip_inline(self) -> None:
         """Skip spaces, tabs and comments -- but never a line break.
@@ -217,7 +221,7 @@ class Scanner:
         char = self.peek()
         return char is None or char in "\r\n" or self.text.startswith(BLOCK_OPEN, self.pos)
 
-    # -- literals --------------------------------------------------------
+    # Literals
 
     def scan_string(self) -> str:
         """Read a quoted string at the cursor and return its decoded value.

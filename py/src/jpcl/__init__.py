@@ -1,3 +1,7 @@
+# __init__.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """jpcl -- a hybrid JSON/TOML configuration language.
 
 ``.jp`` files use TOML-style ``[SECTION]`` headers at the top level and

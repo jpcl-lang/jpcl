@@ -1,4 +1,7 @@
-// scanner.go
+// lexer.go
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package jpcl
 
 import (
@@ -86,52 +89,52 @@ func interpretBare(text string) any {
 	return token
 }
 
-type scanner struct {
+type lexer struct {
 	text     []rune
 	pos      int
 	filename string
 }
 
 // startsWith reports whether the two-rune marker starts at index i.
-func (s *scanner) startsWith(marker string, i int) bool {
+func (s *lexer) startsWith(marker string, i int) bool {
 	runes := []rune(marker)
 	return i+1 < len(s.text) && s.text[i] == runes[0] && s.text[i+1] == runes[1]
 }
 
 // atComment reports whether a line or block comment starts at index i.
-func (s *scanner) atComment(i int) bool {
+func (s *lexer) atComment(i int) bool {
 	return s.startsWith(lineComment, i) || s.startsWith(blockOpen, i)
 }
 
-func newScanner(text, filename string) *scanner {
+func newLexer(text, filename string) *lexer {
 	text = strings.TrimLeft(text, "\uFEFF")
-	return &scanner{text: []rune(text), filename: filename}
+	return &lexer{text: []rune(text), filename: filename}
 }
 
-func (s *scanner) eof() bool {
+func (s *lexer) eof() bool {
 	return s.pos >= len(s.text)
 }
 
-func (s *scanner) peek() (rune, bool) {
+func (s *lexer) peek() (rune, bool) {
 	if s.pos >= len(s.text) {
 		return 0, false
 	}
 	return s.text[s.pos], true
 }
 
-func (s *scanner) advance() {
+func (s *lexer) advance() {
 	s.pos++
 }
 
-func (s *scanner) errorAt(message string, pos int) *DecodeError {
+func (s *lexer) errorAt(message string, pos int) *DecodeError {
 	return newDecodeError(message, string(s.text), pos, s.filename)
 }
 
-func (s *scanner) errorHere(message string) *DecodeError {
+func (s *lexer) errorHere(message string) *DecodeError {
 	return s.errorAt(message, s.pos)
 }
 
-func (s *scanner) describeHere() string {
+func (s *lexer) describeHere() string {
 	ch, ok := s.peek()
 	if !ok {
 		return "end of file"
@@ -144,16 +147,16 @@ func (s *scanner) describeHere() string {
 
 // skipInline skips spaces, tabs and comments, but never a line break. A block
 // comment that spans lines counts as a line break, so the cursor stops on its "~*".
-func (s *scanner) skipInline() error {
+func (s *lexer) skipInline() error {
 	return s.skip(false)
 }
 
 // skipIgnorable skips all whitespace, line breaks included, and comments.
-func (s *scanner) skipIgnorable() error {
+func (s *lexer) skipIgnorable() error {
 	return s.skip(true)
 }
 
-func (s *scanner) skip(newlines bool) error {
+func (s *lexer) skip(newlines bool) error {
 	for s.pos < len(s.text) {
 		ch := s.text[s.pos]
 		switch {
@@ -180,7 +183,7 @@ func (s *scanner) skip(newlines bool) error {
 }
 
 // blockCommentEnd finds the "*~" closing the block comment opened at i.
-func (s *scanner) blockCommentEnd(i int) (after int, crossesLine bool, found bool) {
+func (s *lexer) blockCommentEnd(i int) (after int, crossesLine bool, found bool) {
 	for j := i + 2; j+1 < len(s.text); j++ {
 		if s.text[j] == '\r' || s.text[j] == '\n' {
 			crossesLine = true
@@ -194,12 +197,12 @@ func (s *scanner) blockCommentEnd(i int) (after int, crossesLine bool, found boo
 
 // atLineEnd reports a line break, the end of the file, or a block comment that
 // spans lines (left there by skipInline).
-func (s *scanner) atLineEnd() bool {
+func (s *lexer) atLineEnd() bool {
 	ch, ok := s.peek()
 	return !ok || ch == '\r' || ch == '\n' || s.startsWith(blockOpen, s.pos)
 }
 
-func (s *scanner) scanUntil(terminators string) string {
+func (s *lexer) scanUntil(terminators string) string {
 	start := s.pos
 	for s.pos < len(s.text) && !strings.ContainsRune(terminators, s.text[s.pos]) && !s.atComment(s.pos) {
 		s.pos++
@@ -207,7 +210,7 @@ func (s *scanner) scanUntil(terminators string) string {
 	return string(s.text[start:s.pos])
 }
 
-func (s *scanner) scanString() (string, error) {
+func (s *lexer) scanString() (string, error) {
 	start := s.pos
 	quote := s.text[start]
 	i := start + 1
@@ -265,7 +268,7 @@ func (s *scanner) scanString() (string, error) {
 	}
 }
 
-func (s *scanner) scanHexEscape(markerAt, escapeAt int) (string, int, error) {
+func (s *lexer) scanHexEscape(markerAt, escapeAt int) (string, int, error) {
 	marker := s.text[markerAt]
 	width := hexEscapeWidth[marker]
 	digitsStart := markerAt + 1

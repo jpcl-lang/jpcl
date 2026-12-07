@@ -1,4 +1,6 @@
 // Writer.cs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
 
 using System.Collections;
 using System.Globalization;
@@ -66,7 +68,11 @@ internal sealed class Writer(StringifyOptions options)
     private string Entry(string key, object? value, int level, int depth)
     {
         string prefix = $"{Pad(level)}{Key(key)}:";
-        return value is null ? prefix : prefix + " " + Render(value, level, Columns(prefix) + 1, depth);
+        if (value is null)
+            return prefix;
+
+        string rendered = Render(value, level, Columns(prefix) + 1, depth);
+        return $"{prefix} {rendered}";
     }
 
     private string Render(object? value, int level, int column, int depth) => value switch

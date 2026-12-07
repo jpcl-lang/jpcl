@@ -1,3 +1,7 @@
+# writer.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """Serialiser that turns Python objects back into ``.jp`` source.
 
 The output style is fixed and deterministic, so a file stays stable under
@@ -75,7 +79,7 @@ class _Writer:
         # ids of the containers currently being rendered, to catch cycles.
         self._active: set[int] = set()
 
-    # -- documents -------------------------------------------------------
+    # Documents
 
     def document(self, mapping: Mapping) -> str:
         """Render a whole document."""
@@ -87,15 +91,12 @@ class _Writer:
                 body = [self.entry(k, v, 0) for k, v in self._items(value)]
                 blocks.append("\n".join([f"[{self.format_key(key)}]", *body]))
             else:
-                # Anything after a header would be read back as part of that
-                # section, so scalar roots are hoisted above the first one.
+                # Write root scalars first. A section header claims the keys that follow.
                 preamble.append(self.entry(key, value, 0))
 
         if preamble:
             blocks.insert(0, "\n".join(preamble))
         return "\n\n".join(blocks) + "\n" if blocks else ""
-
-    # -- pieces ----------------------------------------------------------
 
     def entry(self, key: str, value: object, level: int) -> str:
         """Render one ``key: value`` line (possibly spanning several lines)."""
@@ -112,9 +113,8 @@ class _Writer:
         """Render a string literal with the minimum necessary escaping."""
         out = ['"']
         for char in value:
-            if char in _STRING_ESCAPES or char < " " or char == "\x7f":
-                out.append(_escape_char(char))
-            elif self.ensure_ascii and ord(char) > 0x7E:
+            needs_escape = char in _STRING_ESCAPES or char < " " or char == "\x7f"
+            if needs_escape or (self.ensure_ascii and ord(char) > 0x7E):
                 out.append(_escape_char(char))
             else:
                 out.append(char)
@@ -166,7 +166,7 @@ class _Writer:
             )
         return self.render(converted, level, column)
 
-    # -- containers ------------------------------------------------------
+    # Containers
 
     def render_object(self, mapping: Mapping, level: int) -> str:
         """Render ``{...}``; always multi-line unless empty."""
@@ -189,8 +189,6 @@ class _Writer:
             pad = self.indent * (level + 1)
             body = ",\n".join(pad + part for part in parts)
             return f"[\n{body}\n{self.indent * level}]"
-
-    # -- helpers ---------------------------------------------------------
 
     def _items(self, mapping: Mapping) -> list[tuple[str, object]]:
         """Return ``(key, value)`` pairs with keys normalised to strings."""

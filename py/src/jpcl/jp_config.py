@@ -1,3 +1,7 @@
+# jp_config.py
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 """Public API for reading and writing ``.jp`` configuration files.
 
 The module mirrors :mod:`json` -- :func:`loads`, :func:`load`, :func:`dumps`,
@@ -50,9 +54,7 @@ _WRITE_OPTIONS = ("indent", "width", "sort_keys", "ensure_ascii", "default")
 #: Keyword arguments understood by :func:`loads`.
 _READ_OPTIONS = ("duplicate_keys", "dict_factory")
 
-# ---------------------------------------------------------------------------
-# functional API
-# ---------------------------------------------------------------------------
+# Functional API
 
 
 def loads(
@@ -206,9 +208,7 @@ def _atomic_write(path: Path, text: str) -> None:
         raise
 
 
-# ---------------------------------------------------------------------------
-# object API
-# ---------------------------------------------------------------------------
+# Object API
 
 
 class JPConfig(MutableMapping):
@@ -247,7 +247,7 @@ class JPConfig(MutableMapping):
         self._read_options = {k: v for k, v in options.items() if k in _READ_OPTIONS}
         self._write_options = {k: v for k, v in options.items() if k in _WRITE_OPTIONS}
 
-    # -- constructors ----------------------------------------------------
+    # Constructors
 
     @classmethod
     def load(
@@ -286,7 +286,7 @@ class JPConfig(MutableMapping):
             loads(text, filename=filename, **read_options), path=path, **options
         )
 
-    # -- mapping protocol ------------------------------------------------
+    # Mapping protocol
 
     def __getitem__(self, key: str) -> Any:
         return self._data[key]
@@ -307,7 +307,7 @@ class JPConfig(MutableMapping):
         where = f" path={str(self.path)!r}" if self.path else ""
         return f"<JPConfig{where} sections={list(self._data)!r}>"
 
-    # -- dotted paths ----------------------------------------------------
+    # Dotted paths
 
     def get_path(self, path: str, default: Any = None, *, sep: str = ".") -> Any:
         """Return the value at a dotted *path*, or *default* if absent.
@@ -333,8 +333,7 @@ class JPConfig(MutableMapping):
         for depth, part in enumerate(parts[:-1]):
             child = node.get(part)
             if child is None:
-                # Missing, or present but empty ('key:'); either way a section
-                # can be grown here.
+                # An empty key can become a section.
                 child = {}
                 node[part] = child
             elif not isinstance(child, MutableMapping):
@@ -373,7 +372,7 @@ class JPConfig(MutableMapping):
             )
         return value
 
-    # -- whole-document operations ---------------------------------------
+    # Whole-document operations
 
     def merge(self, other: Mapping, *, deep: bool = True) -> "JPConfig":
         """Merge *other* into this config in place and return ``self``.

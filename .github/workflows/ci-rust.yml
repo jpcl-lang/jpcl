@@ -1,4 +1,7 @@
-# .github/workflows/ci-rust.yml
+# ci-rust.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: CI (rust)
 
 on:

@@ -1,3 +1,8 @@
+<!-- CONTRIBUTING.md
+Copyright (c) 2026 Clove Twilight
+SPDX-License-Identifier: MIT
+-->
+
 # Contributing
 
 ## Getting set up
@@ -16,7 +21,7 @@ group; `uv run jpcl ...` runs the CLI from the working tree.
 src/jpcl/
 ├─ __init__.py     public exports
 ├─ errors.py       JPError, JPDecodeError (with line/column), JPEncodeError
-├─ scanner.py      cursor, whitespace, comments, strings, bare tokens
+├─ lexer.py      cursor, whitespace, comments, strings, bare tokens
 ├─ parser.py       recursive-descent grammar
 ├─ writer.py       deterministic serialiser
 ├─ jp_config.py    load/loads/dump/dumps/load_dir + JPConfig
@@ -29,9 +34,9 @@ tests/
 `jp_config` is the public module; `import jpcl` re-exports all of it, so
 `jpcl.load(...)` and `from jpcl.jp_config import JPConfig` are equivalent.
 
-The split is deliberate: `scanner.py` owns every *lexical* concern and knows
+The split is deliberate: `lexer.py` owns every *lexical* concern and knows
 nothing about the grammar, while `parser.py` owns the grammar and drives the
-scanner directly. There is no standalone token stream, because the format is
+lexer directly. There is no standalone token stream, because the format is
 context sensitive — `[` opens a section header at the top level but an array
 everywhere a value is expected.
 

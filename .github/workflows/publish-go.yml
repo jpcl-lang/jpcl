@@ -1,4 +1,7 @@
-# .github/workflows/publish-go.yml
+# publish-go.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Publish (go)
 
 # Go modules in a subdirectory are versioned by go/vX.Y.Z tags.

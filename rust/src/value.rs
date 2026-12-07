@@ -1,4 +1,7 @@
 // value.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! The value types a `.jp` document parses to.
 
 use std::collections::HashMap;

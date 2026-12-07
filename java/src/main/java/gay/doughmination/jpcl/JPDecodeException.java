@@ -1,6 +1,7 @@
-/* JPDecodeException.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// JPDecodeException.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.io.Serial;

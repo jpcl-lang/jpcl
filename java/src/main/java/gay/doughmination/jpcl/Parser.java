@@ -1,6 +1,7 @@
-/* Parser.java
- * MIT Licence — (c) 2026 Clove Twilight
- */
+// Parser.java
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package gay.doughmination.jpcl;
 
 import java.util.ArrayList;
@@ -10,7 +11,7 @@ import java.util.Set;
 
 /** Recursive-descent parser for {@code .jp}; {@code [} opens a section only at the top level. */
 final class Parser {
-    private final Scanner scanner;
+    private final Lexer lexer;
     private final DuplicateKeys duplicateKeys;
     private int depth;
 
@@ -25,7 +26,7 @@ final class Parser {
     }
 
     private Parser(String text, ParseOptions options) {
-        this.scanner = new Scanner(text);
+        this.lexer = new Lexer(text);
         this.duplicateKeys = options.duplicateKeys();
     }
 
@@ -39,77 +40,77 @@ final class Parser {
         JPObject current = root;
 
         while (true) {
-            scanner.skipIgnorable();
-            if (scanner.eof()) {
+            lexer.skipIgnorable();
+            if (lexer.eof()) {
                 return root;
             }
-            if (scanner.peek() == '[') {
+            if (lexer.peek() == '[') {
                 current = header(root);
                 continue;
             }
             Entry entry = entry();
             store(current, entry);
-            separator(Scanner.EOF);
+            separator(Lexer.EOF);
         }
     }
 
-    // -- sections ------------------------------------------------------------
+    // Sections
 
     /** Parse {@code [a.b.c]}, open its section, and return it. */
     private JPObject header(JPObject root) throws JPDecodeException {
-        int start = scanner.pos;
-        scanner.pos++;
+        int start = lexer.pos;
+        lexer.pos++;
 
         List<String> path = new ArrayList<>();
         boolean pendingDot = false;
         while (true) {
-            scanner.skipInline();
-            if (scanner.atLineEnd()) {
-                throw scanner.errorAt(start, "unterminated section header");
+            lexer.skipInline();
+            if (lexer.atLineEnd()) {
+                throw lexer.errorAt(start, "unterminated section header");
             }
-            int unit = scanner.peek();
+            int unit = lexer.peek();
             if (unit == ']') {
                 if (path.isEmpty()) {
-                    throw scanner.errorAt(start, "section header cannot be empty");
+                    throw lexer.errorAt(start, "section header cannot be empty");
                 }
                 if (pendingDot) {
-                    throw scanner.errorHere("section header segment cannot be empty");
+                    throw lexer.errorHere("section header segment cannot be empty");
                 }
-                scanner.pos++;
+                lexer.pos++;
                 break;
             }
             if (unit == '"' || unit == '\'') {
-                path.add(scanner.scanString());
+                path.add(lexer.scanString());
             } else {
-                String segment = Scanner.trimSpace(scanner.scanUntil(Scanner.Terminators.HEADER));
+                String segment = Lexer.trimSpace(lexer.scanUntil(Lexer.Terminators.HEADER));
                 if (segment.isEmpty()) {
-                    throw scanner.errorHere("section header segment cannot be empty");
+                    throw lexer.errorHere("section header segment cannot be empty");
                 }
                 path.add(segment);
             }
 
-            scanner.skipInline();
-            int next = scanner.peek();
+            lexer.skipInline();
+            int next = lexer.peek();
             if (next == '.') {
-                scanner.pos++;
+                lexer.pos++;
                 pendingDot = true;
                 continue;
             }
             if (next == ']') {
-                scanner.pos++;
+                lexer.pos++;
                 break;
             }
-            if (scanner.atLineEnd()) {
-                throw scanner.errorAt(start, "unterminated section header");
+            if (lexer.atLineEnd()) {
+                throw lexer.errorAt(start, "unterminated section header");
             }
-            String found = scanner.describeHere();
-            throw scanner.errorHere("expected '.' or ']' in section header, found " + found);
+            String found = lexer.describeHere();
+            throw lexer.errorHere("expected '.' or ']' in section header, found " + found);
         }
 
-        scanner.skipInline();
-        if (!scanner.atLineEnd()) {
-            String found = scanner.describeHere();
-            throw scanner.errorHere("unexpected " + found + " after section header");
+        lexer.skipInline();
+        if (!lexer.atLineEnd()) {
+            String found = lexer.describeHere();
+            throw lexer.errorHere("unexpected " + found + " after section header");
         }
         return openSection(root, path, start);
     }
@@ -123,7 +124,7 @@ final class Parser {
         boolean fresh = defined.add(List.copyOf(path));
         String joined = String.join(".", path);
         if (!fresh && duplicateKeys == DuplicateKeys.ERROR) {
-            throw scanner.errorAt(start, "section '[" + joined + "]' is defined twice");
+            throw lexer.errorAt(start, "section '[" + joined + "]' is defined twice");
         }
 
         JPObject node = root;
@@ -134,7 +135,7 @@ final class Parser {
             }
             if (!(node.get(part).orElseThrow() instanceof JPObject child)) {
                 String blocked = String.join(".", path.subList(0, index + 1));
-                throw scanner.errorAt(
+                throw lexer.errorAt(
                     start,
                     "cannot open section '[" + joined + "]': '" + blocked + "' is already a non-section value"
                 );
@@ -144,88 +145,88 @@ final class Parser {
         return node;
     }
 
-    // -- entries -------------------------------------------------------------
+    // Entries
 
     private Entry entry() throws JPDecodeException {
-        scanner.skipInline();
-        int keyPos = scanner.pos;
+        lexer.skipInline();
+        int keyPos = lexer.pos;
         String key = key();
 
-        scanner.skipInline();
-        if (scanner.peek() != ':') {
-            String found = scanner.describeHere();
-            throw scanner.errorHere("expected ':' after key " + Scanner.repr(key) + ", found " + found);
+        lexer.skipInline();
+        if (lexer.peek() != ':') {
+            String found = lexer.describeHere();
+            throw lexer.errorHere("expected ':' after key " + Lexer.repr(key) + ", found " + found);
         }
-        scanner.pos++;
+        lexer.pos++;
         return new Entry(key, optionalValue(), keyPos);
     }
 
     private String key() throws JPDecodeException {
-        int unit = scanner.peek();
-        if (unit == Scanner.EOF) {
-            throw scanner.errorHere("expected a key, found end of file");
+        int unit = lexer.peek();
+        if (unit == Lexer.EOF) {
+            throw lexer.errorHere("expected a key, found end of file");
         }
         if (unit == '"' || unit == '\'') {
-            return scanner.scanString();
+            return lexer.scanString();
         }
         if (unit == '}' || unit == ']') {
-            throw scanner.errorHere("unexpected " + scanner.describeHere());
+            throw lexer.errorHere("unexpected " + lexer.describeHere());
         }
-        int start = scanner.pos;
-        String key = Scanner.trimSpace(scanner.scanUntil(Scanner.Terminators.KEY));
+        int start = lexer.pos;
+        String key = Lexer.trimSpace(lexer.scanUntil(Lexer.Terminators.KEY));
         if (key.isEmpty()) {
-            throw scanner.errorAt(start, "expected a key, found " + scanner.describeHere());
+            throw lexer.errorAt(start, "expected a key, found " + lexer.describeHere());
         }
         return key;
     }
 
     /** The value after a {@code :}, or null when it is empty. */
     private Value optionalValue() throws JPDecodeException {
-        scanner.skipInline();
-        if (scanner.peek() == ',' || scanner.atLineEnd()) {
+        lexer.skipInline();
+        if (lexer.peek() == ',' || lexer.atLineEnd()) {
             return Value.Null.INSTANCE;
         }
         return value();
     }
 
     private Value value() throws JPDecodeException {
-        return switch (scanner.peek()) {
+        return switch (lexer.peek()) {
             case '{' -> object();
             case '[' -> array();
-            case '"', '\'' -> new Value.Text(scanner.scanString());
-            default -> Scanner.interpretBare(scanner.scanUntil(Scanner.Terminators.VALUE));
+            case '"', '\'' -> new Value.Text(lexer.scanString());
+            default -> Lexer.interpretBare(lexer.scanUntil(Lexer.Terminators.VALUE));
         };
     }
 
-    // -- containers ----------------------------------------------------------
+    // Containers
 
     private void enter(int start) throws JPDecodeException {
         depth++;
         if (depth > Jpcl.MAX_DEPTH) {
-            throw scanner.errorAt(start, "nesting deeper than " + Jpcl.MAX_DEPTH + " levels");
+            throw lexer.errorAt(start, "nesting deeper than " + Jpcl.MAX_DEPTH + " levels");
         }
     }
 
     private JPObject object() throws JPDecodeException {
-        int start = scanner.pos;
+        int start = lexer.pos;
         enter(start);
-        scanner.pos++;
+        lexer.pos++;
         JPObject result = new JPObject();
 
         while (true) {
-            scanner.skipIgnorable();
-            int unit = scanner.peek();
-            if (unit == Scanner.EOF) {
-                throw scanner.errorAt(start, "unterminated object: missing '}'");
+            lexer.skipIgnorable();
+            int unit = lexer.peek();
+            if (unit == Lexer.EOF) {
+                throw lexer.errorAt(start, "unterminated object: missing '}'");
             }
             if (unit == '}') {
-                scanner.pos++;
+                lexer.pos++;
                 depth--;
                 return result;
             }
             // Tolerate stray or repeated separators
             if (unit == ',') {
-                scanner.pos++;
+                lexer.pos++;
                 continue;
             }
             Entry entry = entry();
@@ -235,68 +236,68 @@ final class Parser {
     }
 
     private Value.Array array() throws JPDecodeException {
-        int start = scanner.pos;
+        int start = lexer.pos;
         enter(start);
-        scanner.pos++;
+        lexer.pos++;
         List<Value> items = new ArrayList<>();
 
         while (true) {
-            scanner.skipIgnorable();
-            int unit = scanner.peek();
-            if (unit == Scanner.EOF) {
-                throw scanner.errorAt(start, "unterminated array: missing ']'");
+            lexer.skipIgnorable();
+            int unit = lexer.peek();
+            if (unit == Lexer.EOF) {
+                throw lexer.errorAt(start, "unterminated array: missing ']'");
             }
             if (unit == ']') {
-                scanner.pos++;
+                lexer.pos++;
                 depth--;
                 return new Value.Array(items);
             }
             if (unit == ',') {
-                scanner.pos++;
+                lexer.pos++;
                 continue;
             }
             if (unit == '}') {
-                throw scanner.errorAt(start, "unterminated array: found '}' before ']'");
+                throw lexer.errorAt(start, "unterminated array: found '}' before ']'");
             }
             items.add(value());
             separator(']');
         }
     }
 
-    // -- separators and storage ----------------------------------------------
+    // Separators and storage
 
     /** Require a {@code ,}, a line break, or the closing bracket (EOF for none) after a value. */
     private void separator(int closing) throws JPDecodeException {
-        scanner.skipInline();
-        if (scanner.atLineEnd()) {
+        lexer.skipInline();
+        if (lexer.atLineEnd()) {
             return;
         }
-        int unit = scanner.peek();
+        int unit = lexer.peek();
         if (unit == ',') {
-            scanner.pos++;
+            lexer.pos++;
             return;
         }
-        String found = scanner.describeHere();
-        if (closing != Scanner.EOF) {
+        String found = lexer.describeHere();
+        if (closing != Lexer.EOF) {
             if (unit == closing) {
                 return;
             }
-            throw scanner.errorHere(
+            throw lexer.errorHere(
                 "expected ',', a line break or '" + (char) closing + "' after value, found " + found
             );
         }
         // A section header always starts its own line, so the previous entry never ended
         if (unit == '[') {
-            throw scanner.errorHere("expected a line break before a section header");
+            throw lexer.errorHere("expected a line break before a section header");
         }
-        throw scanner.errorHere("expected ',' or a line break after value, found " + found);
+        throw lexer.errorHere("expected ',' or a line break after value, found " + found);
     }
 
     /** Insert an entry, applying the duplicate-key policy. */
     private void store(JPObject target, Entry entry) throws JPDecodeException {
         if (target.containsKey(entry.key())) {
             switch (duplicateKeys) {
-                case ERROR -> throw scanner.errorAt(entry.keyPos(), "duplicate key " + Scanner.repr(entry.key()));
+                case ERROR -> throw lexer.errorAt(entry.keyPos(), "duplicate key " + Lexer.repr(entry.key()));
                 case FIRST -> {
                     return;
                 }

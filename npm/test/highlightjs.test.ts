@@ -1,3 +1,7 @@
+// highlightjs.test.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /* npm/test/highlightjs.test.ts */
 
 import { expect, test } from "bun:test";

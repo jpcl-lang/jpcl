@@ -1,4 +1,7 @@
-# .github/workflows/publish-java.yml
+# publish-java.yml
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 name: Publish (java)
 
 # A java/vX.Y.Z tag signs the jars and publishes them to Maven Central through

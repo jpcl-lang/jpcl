@@ -1,3 +1,7 @@
+// config.ts
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 /**
  * {@link JPConfig}: a mutable `.jp` document that remembers the file it came
  * from.
@@ -75,7 +79,7 @@ export class JPConfig implements Iterable<[string, any]> {
     this.#writeOptions = pick(options, WRITE_OPTIONS);
   }
 
-  // -- constructors ------------------------------------------------------
+  // Constructors
 
   /** Read `path` into a new config. */
   static async load(path: PathLike, options: JPConfigLoadOptions = {}): Promise<JPConfig> {
@@ -101,7 +105,7 @@ export class JPConfig implements Iterable<[string, any]> {
     return new JPConfig(loads(text, { ...pick(init, READ_OPTIONS), filename }), init);
   }
 
-  // -- map-like access ---------------------------------------------------
+  // Map-like access
 
   /**
    * The live top-level object. Reading and writing through it is the same as
@@ -149,7 +153,7 @@ export class JPConfig implements Iterable<[string, any]> {
     return this.entries();
   }
 
-  // -- dotted paths ------------------------------------------------------
+  // Dotted paths
 
   /**
    * Return the value at a dotted `path`, or `fallback` if absent.
@@ -175,11 +179,11 @@ export class JPConfig implements Iterable<[string, any]> {
   setPath(path: string, value: unknown, sep = "."): this {
     const parts = path.split(sep);
     let node: Record<string, unknown> = this.#data;
-    for (const [depth, part] of parts.slice(0, -1).entries()) {
+    for (let depth = 0; depth < parts.length - 1; depth++) {
+      const part = parts[depth]!;
       const child = Object.hasOwn(node, part) ? node[part] : undefined;
       if (child === undefined || child === null) {
-        // Missing, or present but empty ('key:'); either way a section can be
-        // grown here.
+        // An empty key can become a section.
         const created = {};
         setOwn(node, part, created);
         node = created;
@@ -220,7 +224,7 @@ export class JPConfig implements Iterable<[string, any]> {
     return value;
   }
 
-  // -- whole-document operations ----------------------------------------
+  // Whole-document operations
 
   /**
    * Merge `other` into this config in place and return `this`.

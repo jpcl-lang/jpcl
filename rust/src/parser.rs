@@ -1,13 +1,16 @@
 // parser.rs
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! Recursive-descent parser for `.jp`; `[` opens a section only at the top level.
 
 use std::collections::HashSet;
 
 use crate::error::DecodeError;
-use crate::scanner::{Result, Scanner, Terminators, interpret_bare, repr, trim_space};
+use crate::lexer::{Result, Lexer, Terminators, interpret_bare, repr, trim_space};
 use crate::value::{Object, Value};
 
-/// How deep `{` / `[` nesting may go, so hostile input fails cleanly instead of overflowing the stack.
+/// Nesting limit for `{` / `[`. This keeps deeply nested input from overflowing the stack.
 pub const MAX_DEPTH: usize = 200;
 
 /// What to do when a key appears twice in the same mapping.
@@ -27,7 +30,7 @@ pub struct ParseOptions {
 /// Parse `text` as a `.jp` document.
 pub fn parse(text: &str, options: &ParseOptions) -> std::result::Result<Object, DecodeError> {
     Parser {
-        scanner: Scanner::new(text),
+        lexer: Lexer::new(text),
         duplicate_keys: options.duplicate_keys,
         depth: 0,
         defined: HashSet::new(),
@@ -36,7 +39,7 @@ pub fn parse(text: &str, options: &ParseOptions) -> std::result::Result<Object, 
 }
 
 struct Parser<'a> {
-    scanner: Scanner<'a>,
+    lexer: Lexer<'a>,
     duplicate_keys: DuplicateKeys,
     depth: usize,
     // Section paths opened by an explicit header, to catch `[a]` twice
@@ -56,13 +59,13 @@ impl Parser<'_> {
         let mut current: Vec<String> = Vec::new();
 
         loop {
-            self.scanner.skip_ignorable()?;
+            self.lexer.skip_ignorable()?;
 
-            if self.scanner.eof() {
+            if self.lexer.eof() {
                 return Ok(root);
             }
 
-            if self.scanner.peek() == Some(b'[') {
+            if self.lexer.peek() == Some(b'[') {
                 current = self.header(&mut root)?;
                 continue;
             }
@@ -74,82 +77,82 @@ impl Parser<'_> {
         }
     }
 
-    // -- sections --------------------------------------------------------
+    // Sections
 
     /// Parse `[a.b.c]`, open its section, and return its path.
     fn header(&mut self, root: &mut Object) -> Result<Vec<String>> {
-        let start = self.scanner.pos;
-        self.scanner.pos += 1;
+        let start = self.lexer.pos;
+        self.lexer.pos += 1;
 
         let mut path: Vec<String> = Vec::new();
         let mut pending_dot = false;
 
         loop {
-            let scanner = &mut self.scanner;
-            scanner.skip_inline()?;
+            let lexer = &mut self.lexer;
+            lexer.skip_inline()?;
 
-            if scanner.at_line_end() {
-                return Err(scanner.error_at(start, "unterminated section header".into()));
+            if lexer.at_line_end() {
+                return Err(lexer.error_at(start, "unterminated section header".into()));
             }
 
-            let byte = scanner.peek().unwrap();
+            let byte = lexer.peek().unwrap();
 
             if byte == b']' {
                 if path.is_empty() {
-                    return Err(scanner.error_at(start, "section header cannot be empty".into()));
+                    return Err(lexer.error_at(start, "section header cannot be empty".into()));
                 }
 
                 if pending_dot {
-                    return Err(scanner.error_here("section header segment cannot be empty".into()));
+                    return Err(lexer.error_here("section header segment cannot be empty".into()));
                 }
 
-                scanner.pos += 1;
+                lexer.pos += 1;
                 break;
             }
 
             if byte == b'"' || byte == b'\'' {
-                path.push(scanner.scan_string()?);
+                path.push(lexer.scan_string()?);
             } else {
-                let segment = trim_space(scanner.scan_until(Terminators::Header));
+                let segment = trim_space(lexer.scan_until(Terminators::Header));
 
                 if segment.is_empty() {
-                    return Err(scanner.error_here("section header segment cannot be empty".into()));
+                    return Err(lexer.error_here("section header segment cannot be empty".into()));
                 }
 
                 path.push(segment.to_string());
             }
 
-            scanner.skip_inline()?;
+            lexer.skip_inline()?;
 
-            match scanner.peek() {
+            match lexer.peek() {
                 Some(b'.') => {
-                    scanner.pos += 1;
+                    lexer.pos += 1;
                     pending_dot = true;
                     continue;
                 }
                 Some(b']') => {
-                    scanner.pos += 1;
+                    lexer.pos += 1;
                     break;
                 }
                 _ => {}
             }
 
-            if scanner.at_line_end() {
-                return Err(scanner.error_at(start, "unterminated section header".into()));
+            if lexer.at_line_end() {
+                return Err(lexer.error_at(start, "unterminated section header".into()));
             }
 
-            let found = scanner.describe_here();
-            return Err(scanner.error_here(format!(
+            let found = lexer.describe_here();
+            return Err(lexer.error_here(format!(
                 "expected '.' or ']' in section header, found {found}"
             )));
         }
 
-        self.scanner.skip_inline()?;
+        self.lexer.skip_inline()?;
 
-        if !self.scanner.at_line_end() {
-            let found = self.scanner.describe_here();
+        if !self.lexer.at_line_end() {
+            let found = self.lexer.describe_here();
             return Err(self
-                .scanner
+                .lexer
                 .error_here(format!("unexpected {found} after section header")));
         }
 
@@ -163,7 +166,7 @@ impl Parser<'_> {
 
         if !fresh && self.duplicate_keys == DuplicateKeys::Error {
             let message = format!("section '[{}]' is defined twice", path.join("."));
-            return Err(self.scanner.error_at(start, message));
+            return Err(self.lexer.error_at(start, message));
         }
 
         let mut node = root;
@@ -181,7 +184,7 @@ impl Parser<'_> {
                         path.join("."),
                         path[..=depth].join("."),
                     );
-                    return Err(self.scanner.error_at(start, message));
+                    return Err(self.lexer.error_at(start, message));
                 }
             };
         }
@@ -189,22 +192,22 @@ impl Parser<'_> {
         Ok(())
     }
 
-    // -- entries ---------------------------------------------------------
+    // Entries
 
     fn entry(&mut self) -> Result<Entry> {
-        self.scanner.skip_inline()?;
-        let key_pos = self.scanner.pos;
+        self.lexer.skip_inline()?;
+        let key_pos = self.lexer.pos;
         let key = self.key()?;
 
-        self.scanner.skip_inline()?;
+        self.lexer.skip_inline()?;
 
-        if self.scanner.peek() != Some(b':') {
-            let found = self.scanner.describe_here();
+        if self.lexer.peek() != Some(b':') {
+            let found = self.lexer.describe_here();
             let message = format!("expected ':' after key {}, found {found}", repr(&key));
-            return Err(self.scanner.error_here(message));
+            return Err(self.lexer.error_here(message));
         }
 
-        self.scanner.pos += 1;
+        self.lexer.pos += 1;
         Ok(Entry {
             key,
             value: self.optional_value()?,
@@ -213,24 +216,24 @@ impl Parser<'_> {
     }
 
     fn key(&mut self) -> Result<String> {
-        let scanner = &mut self.scanner;
+        let lexer = &mut self.lexer;
 
-        match scanner.peek() {
-            None => return Err(scanner.error_here("expected a key, found end of file".into())),
-            Some(b'"' | b'\'') => return scanner.scan_string(),
+        match lexer.peek() {
+            None => return Err(lexer.error_here("expected a key, found end of file".into())),
+            Some(b'"' | b'\'') => return lexer.scan_string(),
             Some(b'}' | b']') => {
-                let found = scanner.describe_here();
-                return Err(scanner.error_here(format!("unexpected {found}")));
+                let found = lexer.describe_here();
+                return Err(lexer.error_here(format!("unexpected {found}")));
             }
             Some(_) => {}
         }
 
-        let start = scanner.pos;
-        let key = trim_space(scanner.scan_until(Terminators::Key));
+        let start = lexer.pos;
+        let key = trim_space(lexer.scan_until(Terminators::Key));
 
         if key.is_empty() {
-            let found = scanner.describe_here();
-            return Err(scanner.error_at(start, format!("expected a key, found {found}")));
+            let found = lexer.describe_here();
+            return Err(lexer.error_at(start, format!("expected a key, found {found}")));
         }
 
         Ok(key.to_string())
@@ -238,9 +241,9 @@ impl Parser<'_> {
 
     /// The value after a `:`, or null when it is empty.
     fn optional_value(&mut self) -> Result<Value> {
-        self.scanner.skip_inline()?;
+        self.lexer.skip_inline()?;
 
-        if self.scanner.peek() == Some(b',') || self.scanner.at_line_end() {
+        if self.lexer.peek() == Some(b',') || self.lexer.at_line_end() {
             return Ok(Value::Null);
         }
 
@@ -248,22 +251,22 @@ impl Parser<'_> {
     }
 
     fn value(&mut self) -> Result<Value> {
-        Ok(match self.scanner.peek().unwrap() {
+        Ok(match self.lexer.peek().unwrap() {
             b'{' => Value::Object(self.object()?),
             b'[' => Value::Array(self.array()?),
-            b'"' | b'\'' => Value::String(self.scanner.scan_string()?),
-            _ => interpret_bare(self.scanner.scan_until(Terminators::Value)),
+            b'"' | b'\'' => Value::String(self.lexer.scan_string()?),
+            _ => interpret_bare(self.lexer.scan_until(Terminators::Value)),
         })
     }
 
-    // -- containers ------------------------------------------------------
+    // Containers
 
     fn enter(&mut self, start: usize) -> Result<()> {
         self.depth += 1;
 
         if self.depth > MAX_DEPTH {
             return Err(self
-                .scanner
+                .lexer
                 .error_at(start, format!("nesting deeper than {MAX_DEPTH} levels")));
         }
 
@@ -271,28 +274,28 @@ impl Parser<'_> {
     }
 
     fn object(&mut self) -> Result<Object> {
-        let start = self.scanner.pos;
+        let start = self.lexer.pos;
         self.enter(start)?;
-        self.scanner.pos += 1;
+        self.lexer.pos += 1;
         let mut result = Object::new();
 
         loop {
-            self.scanner.skip_ignorable()?;
+            self.lexer.skip_ignorable()?;
 
-            match self.scanner.peek() {
+            match self.lexer.peek() {
                 None => {
                     return Err(self
-                        .scanner
+                        .lexer
                         .error_at(start, "unterminated object: missing '}'".into()));
                 }
                 Some(b'}') => {
-                    self.scanner.pos += 1;
+                    self.lexer.pos += 1;
                     self.depth -= 1;
                     return Ok(result);
                 }
                 // Tolerate stray or repeated separators
                 Some(b',') => {
-                    self.scanner.pos += 1;
+                    self.lexer.pos += 1;
                     continue;
                 }
                 Some(_) => {}
@@ -305,32 +308,32 @@ impl Parser<'_> {
     }
 
     fn array(&mut self) -> Result<Vec<Value>> {
-        let start = self.scanner.pos;
+        let start = self.lexer.pos;
         self.enter(start)?;
-        self.scanner.pos += 1;
+        self.lexer.pos += 1;
         let mut items = Vec::new();
 
         loop {
-            self.scanner.skip_ignorable()?;
+            self.lexer.skip_ignorable()?;
 
-            match self.scanner.peek() {
+            match self.lexer.peek() {
                 None => {
                     return Err(self
-                        .scanner
+                        .lexer
                         .error_at(start, "unterminated array: missing ']'".into()));
                 }
                 Some(b']') => {
-                    self.scanner.pos += 1;
+                    self.lexer.pos += 1;
                     self.depth -= 1;
                     return Ok(items);
                 }
                 Some(b',') => {
-                    self.scanner.pos += 1;
+                    self.lexer.pos += 1;
                     continue;
                 }
                 Some(b'}') => {
                     return Err(self
-                        .scanner
+                        .lexer
                         .error_at(start, "unterminated array: found '}' before ']'".into()));
                 }
                 Some(_) => {}
@@ -341,25 +344,25 @@ impl Parser<'_> {
         }
     }
 
-    // -- separators and storage ------------------------------------------
+    // Separators and storage
 
     /// Require a `,`, a line break, or the closing bracket after a value.
     fn separator(&mut self, closing: Option<u8>) -> Result<()> {
-        let scanner = &mut self.scanner;
-        scanner.skip_inline()?;
+        let lexer = &mut self.lexer;
+        lexer.skip_inline()?;
 
-        if scanner.at_line_end() {
+        if lexer.at_line_end() {
             return Ok(());
         }
 
-        let byte = scanner.peek().unwrap();
+        let byte = lexer.peek().unwrap();
 
         if byte == b',' {
-            scanner.pos += 1;
+            lexer.pos += 1;
             return Ok(());
         }
 
-        let found = scanner.describe_here();
+        let found = lexer.describe_here();
 
         if let Some(close) = closing {
             if byte == close {
@@ -370,14 +373,14 @@ impl Parser<'_> {
                 "expected ',', a line break or '{}' after value, found {found}",
                 close as char
             );
-            return Err(scanner.error_here(message));
+            return Err(lexer.error_here(message));
         }
         // A section header always starts its own line, so the previous entry never ended
         if byte == b'[' {
-            return Err(scanner.error_here("expected a line break before a section header".into()));
+            return Err(lexer.error_here("expected a line break before a section header".into()));
         }
 
-        Err(scanner.error_here(format!(
+        Err(lexer.error_here(format!(
             "expected ',' or a line break after value, found {found}"
         )))
     }
@@ -388,7 +391,7 @@ impl Parser<'_> {
             match self.duplicate_keys {
                 DuplicateKeys::Error => {
                     let message = format!("duplicate key {}", repr(&entry.key));
-                    return Err(self.scanner.error_at(entry.key_pos, message));
+                    return Err(self.lexer.error_at(entry.key_pos, message));
                 }
                 DuplicateKeys::First => return Ok(()),
                 DuplicateKeys::Last => {}

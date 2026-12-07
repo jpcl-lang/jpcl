@@ -1,3 +1,6 @@
-# zig/.gitattributes
+# .gitattributes
+# Copyright (c) 2026 Clove Twilight
+# SPDX-License-Identifier: MIT
+
 # zig fmt and the multi-line test strings expect LF line endings
 * text=auto eol=lf

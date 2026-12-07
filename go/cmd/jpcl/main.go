@@ -1,4 +1,7 @@
 // main.go
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 package main
 
 import (
@@ -113,8 +116,6 @@ func firstLine(s string) string {
 	return s
 }
 
-// -- shared helpers ---------------------------------------------------------
-
 func readInput(path string, stdin io.Reader) (*jpcl.Object, error) {
 	if path == "-" {
 		data, err := io.ReadAll(stdin)
@@ -142,7 +143,7 @@ func writeOutput(output, text string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// -- commands -----------------------------------------------------------
+// Commands
 
 func cmdCheck(args []string, stdout, stderr io.Writer, stdin io.Reader) int {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
@@ -377,7 +378,7 @@ func cmdFromJSON(args []string, stdout, stderr io.Writer, stdin io.Reader) int {
 	return writeOutput(*output, text, stdout, stderr)
 }
 
-// -- JSON, order-preserving in both directions ---------------------------
+// JSON, order-preserving in both directions
 
 func toJSON(value any, indent, level int) string {
 	switch v := value.(type) {

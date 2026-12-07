@@ -1,22 +1,25 @@
 // parser.zig
+// Copyright (c) 2026 Clove Twilight
+// SPDX-License-Identifier: MIT
+
 //! Recursive-descent parser for `.jp`; `[` opens a section only at the top level.
 
 const std = @import("std");
 const Allocator = std.mem.Allocator;
 
-const scanner_zig = @import("scanner.zig");
-const Scanner = scanner_zig.Scanner;
-const Diagnostic = scanner_zig.Diagnostic;
-pub const Error = scanner_zig.Error;
-const repr = scanner_zig.repr;
-const interpretBare = scanner_zig.interpretBare;
+const lexer_module = @import("lexer.zig");
+const Lexer = lexer_module.Lexer;
+const Diagnostic = lexer_module.Diagnostic;
+pub const Error = lexer_module.Error;
+const repr = lexer_module.repr;
+const interpretBare = lexer_module.interpretBare;
 
 const values = @import("values.zig");
 const Value = values.Value;
 const Object = values.Object;
 const Array = values.Array;
 
-/// How deep `{` / `[` nesting may go, so hostile input fails cleanly instead of overflowing the stack.
+/// Nesting limit for `{` / `[`. This keeps deeply nested input from overflowing the stack.
 pub const max_depth = 200;
 
 /// What to do when a key appears twice in the same mapping.
@@ -57,11 +60,11 @@ pub fn parse(gpa: Allocator, text: []const u8, options: ParseOptions) Error!Pars
 /// Like `parse`, but allocates into `arena` and never frees; for callers that own an arena already.
 pub fn parseLeaky(arena: Allocator, text: []const u8, options: ParseOptions) Error!Object {
     var parser: Parser = .{
-        .scanner = .init(text, arena, options.diagnostic),
+        .lexer = .init(text, arena, options.diagnostic),
         .duplicate_keys = options.duplicate_keys,
     };
-    const invalid_at = firstInvalidUtf8(parser.scanner.text);
-    if (invalid_at < parser.scanner.text.len) return parser.scanner.fail(invalid_at, "invalid UTF-8", .{});
+    const invalid_at = firstInvalidUtf8(parser.lexer.text);
+    if (invalid_at < parser.lexer.text.len) return parser.lexer.fail(invalid_at, "invalid UTF-8", .{});
     return parser.document();
 }
 
@@ -77,7 +80,7 @@ fn firstInvalidUtf8(text: []const u8) usize {
 }
 
 const Parser = struct {
-    scanner: Scanner,
+    lexer: Lexer,
     duplicate_keys: DuplicateKeys,
     depth: usize = 0,
     // Section paths opened by an explicit header, to catch `[a]` twice
@@ -90,14 +93,14 @@ const Parser = struct {
     };
 
     fn document(self: *Parser) Error!Object {
-        const scanner = &self.scanner;
+        const lexer = &self.lexer;
         var root: Object = .empty;
         var current: *Object = &root;
 
         while (true) {
-            try scanner.skipIgnorable();
-            if (scanner.eof()) return root;
-            if (scanner.peek() == '[') {
+            try lexer.skipIgnorable();
+            if (lexer.eof()) return root;
+            if (lexer.peek() == '[') {
                 current = try self.header(&root);
                 continue;
             }
@@ -107,62 +110,62 @@ const Parser = struct {
         }
     }
 
-    // -- sections --------------------------------------------------------
+    // Sections
 
     /// Parse `[a.b.c]` and return the object its entries belong to.
     fn header(self: *Parser, root: *Object) Error!*Object {
-        const scanner = &self.scanner;
-        const arena = scanner.arena;
-        const start = scanner.pos;
-        scanner.pos += 1;
+        const lexer = &self.lexer;
+        const arena = lexer.arena;
+        const start = lexer.pos;
+        lexer.pos += 1;
 
         var path: std.ArrayList([]const u8) = .empty;
         var pending_dot = false;
         while (true) {
-            try scanner.skipInline();
-            if (scanner.atLineEnd()) return scanner.fail(start, "unterminated section header", .{});
-            var char = scanner.peek().?;
+            try lexer.skipInline();
+            if (lexer.atLineEnd()) return lexer.fail(start, "unterminated section header", .{});
+            var char = lexer.peek().?;
             if (char == ']') {
-                if (path.items.len == 0) return scanner.fail(start, "section header cannot be empty", .{});
-                if (pending_dot) return scanner.failHere("section header segment cannot be empty", .{});
-                scanner.pos += 1;
+                if (path.items.len == 0) return lexer.fail(start, "section header cannot be empty", .{});
+                if (pending_dot) return lexer.failHere("section header segment cannot be empty", .{});
+                lexer.pos += 1;
                 break;
             }
             if (char == '"' or char == '\'') {
-                try path.append(arena, try scanner.scanString());
+                try path.append(arena, try lexer.scanString());
             } else {
-                const segment = scanner_zig.trimSpace(scanner.scanUntil(.header));
-                if (segment.len == 0) return scanner.failHere("section header segment cannot be empty", .{});
+                const segment = lexer_module.trimSpace(lexer.scanUntil(.header));
+                if (segment.len == 0) return lexer.failHere("section header segment cannot be empty", .{});
                 try path.append(arena, segment);
             }
             pending_dot = false;
 
-            try scanner.skipInline();
-            char = scanner.peek() orelse 0;
+            try lexer.skipInline();
+            char = lexer.peek() orelse 0;
             if (char == '.') {
-                scanner.pos += 1;
+                lexer.pos += 1;
                 pending_dot = true;
                 continue;
             }
             if (char == ']') {
-                scanner.pos += 1;
+                lexer.pos += 1;
                 break;
             }
-            if (scanner.atLineEnd()) return scanner.fail(start, "unterminated section header", .{});
-            return scanner.failHere("expected '.' or ']' in section header, found {f}", .{scanner.describeHere()});
+            if (lexer.atLineEnd()) return lexer.fail(start, "unterminated section header", .{});
+            return lexer.failHere("expected '.' or ']' in section header, found {f}", .{lexer.describeHere()});
         }
 
-        try scanner.skipInline();
-        if (!scanner.atLineEnd()) {
-            return scanner.failHere("unexpected {f} after section header", .{scanner.describeHere()});
+        try lexer.skipInline();
+        if (!lexer.atLineEnd()) {
+            return lexer.failHere("unexpected {f} after section header", .{lexer.describeHere()});
         }
         return self.openSection(root, path.items, start);
     }
 
     /// Create or reuse the nested object addressed by `path`.
     fn openSection(self: *Parser, root: *Object, path: []const []const u8, start: usize) Error!*Object {
-        const scanner = &self.scanner;
-        const arena = scanner.arena;
+        const lexer = &self.lexer;
+        const arena = lexer.arena;
 
         // Length-prefixed parts, so no key text can make two paths collide
         var id: std.ArrayList(u8) = .empty;
@@ -172,7 +175,7 @@ const Parser = struct {
         }
         const seen = try self.defined.getOrPut(arena, id.items);
         if (seen.found_existing and self.duplicate_keys == .@"error") {
-            return scanner.fail(start, "section '[{f}]' is defined twice", .{Dotted{ .parts = path }});
+            return lexer.fail(start, "section '[{f}]' is defined twice", .{Dotted{ .parts = path }});
         }
 
         var node = root;
@@ -181,7 +184,7 @@ const Parser = struct {
             if (!slot.found_existing) {
                 slot.value_ptr.* = .{ .object = .empty };
             } else if (slot.value_ptr.* != .object) {
-                return scanner.fail(start, "cannot open section '[{f}]': '{f}' is already a non-section value", .{
+                return lexer.fail(start, "cannot open section '[{f}]': '{f}' is already a non-section value", .{
                     Dotted{ .parts = path },
                     Dotted{ .parts = path[0 .. depth + 1] },
                 });
@@ -191,19 +194,19 @@ const Parser = struct {
         return node;
     }
 
-    // -- entries ---------------------------------------------------------
+    // Entries
 
     fn parseEntry(self: *Parser) Error!Entry {
-        const scanner = &self.scanner;
-        try scanner.skipInline();
-        const key_pos = scanner.pos;
+        const lexer = &self.lexer;
+        try lexer.skipInline();
+        const key_pos = lexer.pos;
         const key = try self.parseKey();
 
-        try scanner.skipInline();
-        if (scanner.peek() != ':') {
-            return scanner.failHere("expected ':' after key {f}, found {f}", .{ repr(key), scanner.describeHere() });
+        try lexer.skipInline();
+        if (lexer.peek() != ':') {
+            return lexer.failHere("expected ':' after key {f}, found {f}", .{ repr(key), lexer.describeHere() });
         }
-        scanner.pos += 1;
+        lexer.pos += 1;
         return .{
             .key = key,
             .value = try self.optionalValue(),
@@ -212,62 +215,62 @@ const Parser = struct {
     }
 
     fn parseKey(self: *Parser) Error![]const u8 {
-        const scanner = &self.scanner;
-        const char = scanner.peek() orelse return scanner.failHere("expected a key, found end of file", .{});
-        if (char == '"' or char == '\'') return scanner.scanString();
-        if (char == '}' or char == ']') return scanner.failHere("unexpected {f}", .{scanner.describeHere()});
+        const lexer = &self.lexer;
+        const char = lexer.peek() orelse return lexer.failHere("expected a key, found end of file", .{});
+        if (char == '"' or char == '\'') return lexer.scanString();
+        if (char == '}' or char == ']') return lexer.failHere("unexpected {f}", .{lexer.describeHere()});
 
-        const start = scanner.pos;
-        const key = scanner_zig.trimSpace(scanner.scanUntil(.key));
-        if (key.len == 0) return scanner.fail(start, "expected a key, found {f}", .{scanner.describeHere()});
+        const start = lexer.pos;
+        const key = lexer_module.trimSpace(lexer.scanUntil(.key));
+        if (key.len == 0) return lexer.fail(start, "expected a key, found {f}", .{lexer.describeHere()});
         return key;
     }
 
     /// The value after a `:`, or null when it is empty.
     fn optionalValue(self: *Parser) Error!Value {
-        const scanner = &self.scanner;
-        try scanner.skipInline();
-        if (scanner.peek() == ',' or scanner.atLineEnd()) return .null;
+        const lexer = &self.lexer;
+        try lexer.skipInline();
+        if (lexer.peek() == ',' or lexer.atLineEnd()) return .null;
         return self.parseValue();
     }
 
     fn parseValue(self: *Parser) Error!Value {
-        const scanner = &self.scanner;
-        return switch (scanner.peek().?) {
+        const lexer = &self.lexer;
+        return switch (lexer.peek().?) {
             '{' => .{ .object = try self.object() },
             '[' => .{ .array = try self.array() },
-            '"', '\'' => .{ .string = try scanner.scanString() },
-            else => interpretBare(scanner.scanUntil(.value)),
+            '"', '\'' => .{ .string = try lexer.scanString() },
+            else => interpretBare(lexer.scanUntil(.value)),
         };
     }
 
-    // -- containers ------------------------------------------------------
+    // Containers
 
     fn enter(self: *Parser, start: usize) Error!void {
         self.depth += 1;
         if (self.depth > max_depth) {
-            return self.scanner.fail(start, "nesting deeper than {d} levels", .{max_depth});
+            return self.lexer.fail(start, "nesting deeper than {d} levels", .{max_depth});
         }
     }
 
     fn object(self: *Parser) Error!Object {
-        const scanner = &self.scanner;
-        const start = scanner.pos;
+        const lexer = &self.lexer;
+        const start = lexer.pos;
         try self.enter(start);
-        scanner.pos += 1;
+        lexer.pos += 1;
         var result: Object = .empty;
 
         while (true) {
-            try scanner.skipIgnorable();
-            const char = scanner.peek() orelse return scanner.fail(start, "unterminated object: missing '}}'", .{});
+            try lexer.skipIgnorable();
+            const char = lexer.peek() orelse return lexer.fail(start, "unterminated object: missing '}}'", .{});
             if (char == '}') {
-                scanner.pos += 1;
+                lexer.pos += 1;
                 self.depth -= 1;
                 return result;
             }
             // Tolerate stray or repeated separators
             if (char == ',') {
-                scanner.pos += 1;
+                lexer.pos += 1;
                 continue;
             }
             const entry = try self.parseEntry();
@@ -277,57 +280,57 @@ const Parser = struct {
     }
 
     fn array(self: *Parser) Error!Array {
-        const scanner = &self.scanner;
-        const start = scanner.pos;
+        const lexer = &self.lexer;
+        const start = lexer.pos;
         try self.enter(start);
-        scanner.pos += 1;
+        lexer.pos += 1;
         var items: Array = .empty;
 
         while (true) {
-            try scanner.skipIgnorable();
-            const char = scanner.peek() orelse return scanner.fail(start, "unterminated array: missing ']'", .{});
+            try lexer.skipIgnorable();
+            const char = lexer.peek() orelse return lexer.fail(start, "unterminated array: missing ']'", .{});
             if (char == ']') {
-                scanner.pos += 1;
+                lexer.pos += 1;
                 self.depth -= 1;
                 return items;
             }
             if (char == ',') {
-                scanner.pos += 1;
+                lexer.pos += 1;
                 continue;
             }
-            if (char == '}') return scanner.fail(start, "unterminated array: found '}}' before ']'", .{});
-            try items.append(scanner.arena, try self.parseValue());
+            if (char == '}') return lexer.fail(start, "unterminated array: found '}}' before ']'", .{});
+            try items.append(lexer.arena, try self.parseValue());
             try self.separator(']');
         }
     }
 
-    // -- separators and storage ------------------------------------------
+    // Separators and storage
 
     /// Require a `,`, a line break, or the closing bracket after a value.
     fn separator(self: *Parser, closing: ?u8) Error!void {
-        const scanner = &self.scanner;
-        try scanner.skipInline();
-        if (scanner.atLineEnd()) return;
-        const char = scanner.peek().?;
+        const lexer = &self.lexer;
+        try lexer.skipInline();
+        if (lexer.atLineEnd()) return;
+        const char = lexer.peek().?;
         if (char == ',') {
-            scanner.pos += 1;
+            lexer.pos += 1;
             return;
         }
         if (closing) |close| {
             if (char == close) return;
-            return scanner.failHere("expected ',', a line break or '{c}' after value, found {f}", .{ close, scanner.describeHere() });
+            return lexer.failHere("expected ',', a line break or '{c}' after value, found {f}", .{ close, lexer.describeHere() });
         }
         // A section header always starts its own line, so the previous entry never ended
-        if (char == '[') return scanner.failHere("expected a line break before a section header", .{});
-        return scanner.failHere("expected ',' or a line break after value, found {f}", .{scanner.describeHere()});
+        if (char == '[') return lexer.failHere("expected a line break before a section header", .{});
+        return lexer.failHere("expected ',' or a line break after value, found {f}", .{lexer.describeHere()});
     }
 
     /// Insert an entry, applying the duplicate-key policy.
     fn store(self: *Parser, target: *Object, entry: Entry) Error!void {
-        const slot = try target.getOrPut(self.scanner.arena, entry.key);
+        const slot = try target.getOrPut(self.lexer.arena, entry.key);
         if (slot.found_existing) {
             switch (self.duplicate_keys) {
-                .@"error" => return self.scanner.fail(entry.key_pos, "duplicate key {f}", .{repr(entry.key)}),
+                .@"error" => return self.lexer.fail(entry.key_pos, "duplicate key {f}", .{repr(entry.key)}),
                 .first => return,
                 .last => {},
             }
@@ -348,7 +351,7 @@ const Dotted = struct {
     }
 };
 
-// -- tests -----------------------------------------------------------------
+// Tests
 
 const testing = std.testing;
 
