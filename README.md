@@ -19,7 +19,7 @@ Documentation: **<https://jpcl.is-a.wiki>** · Website: <https://jpcl.doughminat
 [![PyPI](https://img.shields.io/pypi/v/jpcl)](https://pypi.org/project/jpcl/)
 [![Go Reference](https://pkg.go.dev/badge/github.com/jpcl-lang/jpcl/go/v2.svg)](https://pkg.go.dev/github.com/jpcl-lang/jpcl/go/v2)
 [![Maven Central](https://img.shields.io/maven-central/v/gay.doughmination.jpcl/jpcl)](https://central.sonatype.com/artifact/gay.doughmination.jpcl/jpcl)
-[![Zig release](https://img.shields.io/github/v/release/jpcl-lang/jpcl?filter=zig%2F*&label=release)](https://github.com/jpcl-lang/jpcl/releases/tag/zig/v2.0.0)
+[![Zig release](https://img.shields.io/github/v/release/jpcl-lang/jpcl?filter=zig%2F*&label=release)](https://github.com/jpcl-lang/jpcl/releases)
 
 `.jp` files use `[SECTION]` headers at the top level and `{...}` / `[...]`
 structures inside them. Keys need no quotes, `~~` starts a line comment,
@@ -663,7 +663,7 @@ Needs Zig 0.16. Each `zig/vX.Y.Z` release carries a source tarball. Add it to
 your project:
 
 ```bash
-zig fetch --save=jpcl https://github.com/jpcl-lang/jpcl/releases/download/zig%2Fv2.0.0/jpcl-zig-2.0.0.tar.gz
+zig fetch --save=jpcl https://github.com/jpcl-lang/jpcl/releases/download/zig%2Fv2.2.0/jpcl-zig-2.2.0.tar.gz
 ```
 
 Then import the module in `build.zig`:
@@ -801,14 +801,14 @@ Needs Java 22 or newer. Maven:
 <dependency>
     <groupId>gay.doughmination.jpcl</groupId>
     <artifactId>jpcl</artifactId>
-    <version>2.0.0</version>
+    <version>2.2.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("gay.doughmination.jpcl:jpcl:2.0.0")
+implementation("gay.doughmination.jpcl:jpcl:2.2.0")
 ```
 
 ### Reading
@@ -987,7 +987,7 @@ jpcl from-json -o data/servers.jp out.json
 | Go | `go install github.com/jpcl-lang/jpcl/go/v2/cmd/jpcl@latest` |
 | Zig | download it from a `zig/vX.Y.Z` release, or `cd zig && zig build -Doptimize=ReleaseSafe` |
 | Rust | `cargo install jpcl` |
-| Java | download the jar from a `java/vX.Y.Z` release, then `java -jar jpcl-2.0.0.jar ...` |
+| Java | download the jar from a `java/vX.Y.Z` release, then `java -jar jpcl-2.2.0.jar ...` |
 | C# | `dotnet run --project 'c#/Jpcl.Cli/Jpcl.Cli.csproj' -- ...` |
 
 * **TypeScript and C#:** large integers survive `to-json` and `from-json` intact.

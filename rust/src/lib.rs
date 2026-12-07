@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn version_matches_the_other_ports() {
-        assert_eq!(VERSION, "2.1.0");
+        assert_eq!(VERSION, "2.2.0");
     }
 
     #[test]

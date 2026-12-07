@@ -5,7 +5,12 @@
 local Lexer = require("jpcl.lexer")
 local writer = require("jpcl.writer")
 
-local jpcl = { null = writer.null, array = writer.array, object = writer.object }
+local jpcl = {
+    version = "2.2.0",
+    null = writer.null,
+    array = writer.array,
+    object = writer.object,
+}
 local keywords = {
     ["true"] = true, ["false"] = false, ["nil"] = jpcl.null, none = jpcl.null, null = jpcl.null,
     inf = math.huge, infinity = math.huge, ["+inf"] = math.huge, ["+infinity"] = math.huge,

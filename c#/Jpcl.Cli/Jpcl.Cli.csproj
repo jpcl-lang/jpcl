@@ -9,7 +9,7 @@ SPDX-License-Identifier: MIT
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.1.0</Version>
+    <Version>2.2.0</Version>
     <PackageId>Jpcl.Cli</PackageId>
     <Authors>Clove Twilight</Authors>
     <Description>Command-line tools for checking, formatting, and converting JPCL configuration files.</Description>
