@@ -26,7 +26,7 @@ type ParseOptions struct {
 }
 
 type parser struct {
-	lexer       *lexer
+	lexer         *lexer
 	duplicateKeys DuplicateKeys
 	depth         int
 	defined       map[string]struct{}
@@ -43,7 +43,7 @@ func newParser(text string, opts ParseOptions) (*parser, error) {
 		return nil, fmt.Errorf("duplicateKeys must be \"error\", \"first\" or \"last\", got %q", dk)
 	}
 	return &parser{
-		lexer:       newLexer(text, opts.Filename),
+		lexer:         newLexer(text, opts.Filename),
 		duplicateKeys: dk,
 		defined:       make(map[string]struct{}),
 	}, nil

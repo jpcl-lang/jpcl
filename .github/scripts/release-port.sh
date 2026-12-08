@@ -11,6 +11,22 @@ tag_ref="refs/tags/$tag"
 workflow="repos/$repo/actions/workflows/publish-$PORT.yml"
 summary="$GITHUB_STEP_SUMMARY"
 
+# Newly dispatched runs can return 404 before the run API can see them.
+read_run() {
+  local attempt output
+  for attempt in 1 2 3 4 5; do
+    if output=$(gh api "repos/$repo/actions/runs/$run_id" 2>&1); then
+      printf '%s\n' "$output"
+      return 0
+    fi
+    if [[ "$output" != *"HTTP 404"* || "$attempt" == 5 ]]; then
+      printf '::error::Could not read publisher run %s for %s: %s\n' "$run_id" "$tag" "$output" >&2
+      return 1
+    fi
+    sleep 5
+  done
+}
+
 release_exists() {
   local output
   if output=$(gh release view "$tag" --repo "$repo" --json url,isDraft 2>&1); then
@@ -68,9 +84,12 @@ runs=$(gh api --method GET "$workflow/runs" \
 run_id=$(jq -r '[.workflow_runs[] | select(.status != "completed")][0].id // empty' <<< "$runs")
 
 if [[ -z "$run_id" ]]; then
-  run_id=$(gh api --method POST "$workflow/dispatches" \
+  if ! run_id=$(gh api --method POST "$workflow/dispatches" \
     -H 'X-GitHub-Api-Version: 2026-03-10' \
-    -f ref="$tag" -F return_run_details=true --jq '.workflow_run_id')
+    -f ref="$tag" -F return_run_details=true --jq '.workflow_run_id'); then
+    echo "::error::Could not dispatch publish-$PORT.yml for $tag"
+    exit 1
+  fi
 fi
 
 if [[ ! "$run_id" =~ ^[0-9]+$ ]]; then
@@ -82,7 +101,7 @@ printf '### %s\n\n[Publisher run](%s/%s/actions/runs/%s)\n' \
   "$tag" "$GITHUB_SERVER_URL" "$repo" "$run_id" >> "$summary"
 
 while true; do
-  run=$(gh api "repos/$repo/actions/runs/$run_id")
+  run=$(read_run)
   if [[ "$(jq -r .status <<< "$run")" == "completed" ]]; then
     conclusion=$(jq -r .conclusion <<< "$run")
     if [[ "$conclusion" != "success" ]]; then

@@ -28,7 +28,7 @@ class JpclTest {
 
     @Test
     void versionMatchesTheOtherPorts() {
-        assertEquals("2.2.0", Jpcl.VERSION);
+        assertEquals("2.3.0", Jpcl.VERSION);
     }
 
     @Test

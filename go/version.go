@@ -5,4 +5,4 @@
 package jpcl
 
 // Version is overridden at build time via -ldflags "-X github.com/jpcl-lang/jpcl/go/v2.Version=...".
-var Version = "2.2.0"
+var Version = "2.3.0"

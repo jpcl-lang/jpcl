@@ -9,6 +9,7 @@ const Allocator = std.mem.Allocator;
 const Io = std.Io;
 
 const jpcl = @import("jpcl");
+const tui = @import("tui.zig");
 
 pub fn main(init: std.process.Init) !u8 {
     const io = init.io;
@@ -27,7 +28,10 @@ pub fn main(init: std.process.Init) !u8 {
         .stderr = &stderr_file.interface,
         .stdin = readStdin,
     };
-    const code = try cli.run(args[1..]);
+    const code = if (args.len > 1 and std.mem.eql(u8, args[1], "tui"))
+        try tui.run(&cli, args[2..])
+    else
+        try cli.run(args[1..]);
     try cli.stdout.flush();
     try cli.stderr.flush();
     return code;
@@ -40,7 +44,7 @@ fn readStdin(gpa: Allocator, io: Io) ![]u8 {
 }
 
 const main_usage =
-    \\usage: jpcl [-h] [--version] {check,fmt,get,to-json,from-json} ...
+    \\usage: jpcl [-h] [--version] {check,fmt,get,to-json,from-json,tui} ...
     \\
     \\Work with .jp configuration files.
     \\
@@ -50,6 +54,7 @@ const main_usage =
     \\  get         print one value by dotted path
     \\  to-json     convert .jp to JSON
     \\  from-json   convert JSON to .jp
+    \\  tui         open the interactive dashboard
     \\
     \\options:
     \\  -h, --help      show this help message and exit
@@ -193,7 +198,7 @@ const Cli = struct {
     stdin: *const fn (gpa: Allocator, io: Io) anyerror![]u8,
 
     /// Exit code: 0 on success, 1 when a file fails, 2 for invalid usage.
-    fn run(self: *Cli, argv: []const []const u8) !u8 {
+    pub fn run(self: *Cli, argv: []const []const u8) !u8 {
         const first_line = comptime main_usage[0..std.mem.indexOfScalar(u8, main_usage, '\n').?];
         if (argv.len == 0) {
             try self.stderr.print("{s}\njpcl: error: a command is required\n", .{first_line});
@@ -213,7 +218,7 @@ const Cli = struct {
             if (std.mem.eql(u8, command.name, name)) break command;
         } else {
             try self.stderr.print(
-                "{s}\njpcl: error: invalid command '{s}' (choose from check, fmt, get, to-json, from-json)\n",
+                "{s}\njpcl: error: invalid command '{s}' (choose from check, fmt, get, to-json, from-json, tui)\n",
                 .{ first_line, name },
             );
             return 2;

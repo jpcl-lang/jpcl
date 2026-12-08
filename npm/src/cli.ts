@@ -194,12 +194,13 @@ ${FORMAT_HELP}`,
 
 const NAMES = Object.keys(COMMANDS);
 
-const MAIN_USAGE = `usage: jpcl [-h] [--version] {${NAMES.join(",")}} ...
+const MAIN_USAGE = `usage: jpcl [-h] [--version] {${NAMES.join(",")},tui} ...
 
 Work with .jp configuration files.
 
 commands:
 ${NAMES.map((name) => `  ${name.padEnd(12)}${COMMANDS[name]!.help}`).join("\n")}
+  tui         open the interactive dashboard
 
 options:
   -h, --help      show this help message and exit
@@ -230,7 +231,7 @@ export function main(argv: readonly string[] = process.argv.slice(2), io: CliIO 
   const command = Object.hasOwn(COMMANDS, name) ? COMMANDS[name] : undefined;
   if (command === undefined) {
     io.stderr(
-      `${MAIN_USAGE.split("\n")[0]}\njpcl: error: invalid command '${name}' (choose from ${NAMES.join(", ")})\n`,
+      `${MAIN_USAGE.split("\n")[0]}\njpcl: error: invalid command '${name}' (choose from ${NAMES.join(", ")}, tui)\n`,
     );
     return 2;
   }

@@ -663,7 +663,7 @@ Needs Zig 0.16. Each `zig/vX.Y.Z` release carries a source tarball. Add it to
 your project:
 
 ```bash
-zig fetch --save=jpcl https://github.com/jpcl-lang/jpcl/releases/download/zig%2Fv2.2.0/jpcl-zig-2.2.0.tar.gz
+zig fetch --save=jpcl https://github.com/jpcl-lang/jpcl/releases/download/zig%2Fv2.3.0/jpcl-zig-2.3.0.tar.gz
 ```
 
 Then import the module in `build.zig`:
@@ -801,14 +801,14 @@ Needs Java 22 or newer. Maven:
 <dependency>
     <groupId>gay.doughmination.jpcl</groupId>
     <artifactId>jpcl</artifactId>
-    <version>2.2.0</version>
+    <version>2.3.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("gay.doughmination.jpcl:jpcl:2.2.0")
+implementation("gay.doughmination.jpcl:jpcl:2.3.0")
 ```
 
 ### Reading
@@ -980,6 +980,14 @@ jpcl from-json -o data/servers.jp out.json
 
 `-` reads stdin in place of a filename. `jpcl format` is an alias for `jpcl fmt`.
 
+Run `jpcl tui` to open the JPCL Dashboard. Choose an operation by number and
+press Enter, then enter the requested file and key path. The dashboard validates,
+previews formatting, looks up values, and previews JSON conversions. Press
+Enter on a blank prompt to cancel the operation, or choose `q` to quit.
+
+For Lua, run `lua lua/cli.lua tui` from the repository root. The Lua dashboard
+supports validation, formatting previews, and value lookup.
+
 | Implementation | Get the command |
 | --- | --- |
 | TypeScript | `npm install jpcl-lang`, then `npx jpcl ...` |
@@ -987,7 +995,7 @@ jpcl from-json -o data/servers.jp out.json
 | Go | `go install github.com/jpcl-lang/jpcl/go/v2/cmd/jpcl@latest` |
 | Zig | download it from a `zig/vX.Y.Z` release, or `cd zig && zig build -Doptimize=ReleaseSafe` |
 | Rust | `cargo install jpcl` |
-| Java | download the jar from a `java/vX.Y.Z` release, then `java -jar jpcl-2.2.0.jar ...` |
+| Java | download the jar from a `java/vX.Y.Z` release, then `java -jar jpcl-2.3.0.jar ...` |
 | C# | `dotnet run --project 'c#/Jpcl.Cli/Jpcl.Cli.csproj' -- ...` |
 
 * **TypeScript and C#:** large integers survive `to-json` and `from-json` intact.

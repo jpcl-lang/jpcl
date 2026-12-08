@@ -12,7 +12,9 @@ use std::process::ExitCode;
 
 use jpcl::{Object, ParseOptions, StringifyOptions, Value};
 
-const MAIN_USAGE: &str = "usage: jpcl [-h] [--version] {check,fmt,get,to-json,from-json} ...
+mod tui;
+
+const MAIN_USAGE: &str = "usage: jpcl [-h] [--version] {check,fmt,get,to-json,from-json,tui} ...
 
 Work with .jp configuration files.
 
@@ -22,6 +24,7 @@ commands:
   get         print one value by dotted path
   to-json     convert .jp to JSON
   from-json   convert JSON to .jp
+  tui         open the interactive dashboard
 
 options:
   -h, --help      show this help message and exit
@@ -210,7 +213,7 @@ impl Cli<'_> {
         let Some(command) = all.iter().find(|command| command.name == name) else {
             writeln!(
                 self.stderr,
-                "{}\njpcl: error: invalid command '{name}' (choose from check, fmt, get, to-json, from-json)",
+                "{}\njpcl: error: invalid command '{name}' (choose from check, fmt, get, to-json, from-json, tui)",
                 first_line(MAIN_USAGE),
             )?;
             return Ok(2);
@@ -547,7 +550,12 @@ fn main() -> ExitCode {
         stderr: &mut stderr,
         stdin: &mut stdin,
     };
-    let code = match cli.run(&argv) {
+    let result = if argv.first().is_some_and(|command| command == "tui") {
+        tui::run(&mut cli, &argv[1..])
+    } else {
+        cli.run(&argv)
+    };
+    let code = match result {
         Ok(code) => code,
         // A closed stdout, as in `jpcl to-json file | head`, is not an error worth a panic
         Err(error) if error.kind() == io::ErrorKind::BrokenPipe => 0,

@@ -18,6 +18,7 @@ internal static class Program
           get [-r|--raw] file path
           to-json [-o|--output FILE] [--indent N] file
           from-json [-o|--output FILE] [--indent N] [--width N] [--sort-keys] file
+          tui         open the interactive dashboard
         Use '-' for stdin. 'format' is an alias for 'fmt'.
         """;
 
@@ -26,6 +27,11 @@ internal static class Program
         Console.InputEncoding = Encoding.UTF8;
         Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
+        return args is ["tui", ..] ? Tui.Run(args, RunCommand) : RunCommand(args);
+    }
+
+    private static int RunCommand(string[] args)
+    {
         if (args.Length == 0 || args[0] is "-h" or "--help")
         {
             Console.WriteLine(Usage);

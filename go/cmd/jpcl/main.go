@@ -58,6 +58,7 @@ var registry = []command{
 	{"get", "print one value by dotted path", cmdGet},
 	{"to-json", "convert .jp to JSON", cmdToJSON},
 	{"from-json", "convert JSON to .jp", cmdFromJSON},
+	{"tui", "open the interactive dashboard", cmdTUI},
 }
 
 func main() {

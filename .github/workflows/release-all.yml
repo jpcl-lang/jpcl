@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version already set in the publishing ports (for example, 2.2.0)
+        description: Version already set in the publishing ports (for example, 2.3.0)
         type: string
         required: true
 

@@ -47,6 +47,14 @@ jobs:
           enable-cache: true
           working-directory: py
 
+      - name: Materialize the package README on Windows
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          if [[ ! -L README.md && "$(cat README.md)" == '../README.md' ]]; then
+            cp ../README.md README.md
+          fi
+
       - name: Install the project
         run: uv sync --locked
 

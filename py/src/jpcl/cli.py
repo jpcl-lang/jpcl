@@ -176,7 +176,16 @@ def build_parser() -> argparse.ArgumentParser:
     add_format_flags(from_json)
     from_json.set_defaults(func=_cmd_from_json)
 
+    tui = subcommands.add_parser("tui", help="open the interactive dashboard")
+    tui.set_defaults(func=_cmd_tui)
+
     return parser
+
+
+def _cmd_tui(_args: argparse.Namespace) -> int:
+    from .tui import run_tui
+
+    return run_tui(main)
 
 
 def main(argv: Sequence[str] | None = None) -> int:

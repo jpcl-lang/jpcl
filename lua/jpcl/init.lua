@@ -6,7 +6,7 @@ local Lexer = require("jpcl.lexer")
 local writer = require("jpcl.writer")
 
 local jpcl = {
-    version = "2.2.0",
+    version = "2.3.0",
     null = writer.null,
     array = writer.array,
     object = writer.object,

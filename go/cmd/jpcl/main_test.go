@@ -57,6 +57,36 @@ func TestCLICheckOK(t *testing.T) {
 	}
 }
 
+func TestCLITUIDispatchAndRecovery(t *testing.T) {
+	jpFile := sampleFile(t, "[server]\nenabled: false\n")
+	jsonFile := sampleFile(t, "{\"server\": {\"enabled\": false}}")
+	input := strings.Join([]string{
+		"invalid",
+		"1", jpFile,
+		"2", "",
+		"3", jpFile, "server.enabled",
+		"4", jpFile,
+		"5", jsonFile,
+		"q",
+	}, "\n")
+
+	code, stdout, stderr := runCLI(t, []string{"tui"}, input)
+	if code != 0 || !strings.Contains(stderr, "Choose a number") {
+		t.Fatalf("code=%d stderr=%q", code, stderr)
+	}
+	for _, want := range []string{
+		"JPCL Dashboard",
+		"ok  " + jpFile,
+		"Dotted key path (Enter cancels): false\n",
+		"\"enabled\": false",
+		"[server]\nenabled: false",
+	} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("dashboard output missing %q", want)
+		}
+	}
+}
+
 func TestCLICheckFailure(t *testing.T) {
 	code, _, errOut := runCLI(t, []string{"check", sampleFile(t, "[s]\na 1\n")}, "")
 	if code != 1 || !strings.Contains(errOut, "expected ':'") {

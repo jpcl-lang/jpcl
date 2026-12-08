@@ -7,7 +7,7 @@
 use std::collections::HashSet;
 
 use crate::error::DecodeError;
-use crate::lexer::{Result, Lexer, Terminators, interpret_bare, repr, trim_space};
+use crate::lexer::{Lexer, Result, Terminators, interpret_bare, repr, trim_space};
 use crate::value::{Object, Value};
 
 /// Nesting limit for `{` / `[`. This keeps deeply nested input from overflowing the stack.
